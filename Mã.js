@@ -8,7 +8,7 @@
  * - Không cần cấp quyền Google Drive (chỉ dùng SpreadsheetApp + CacheService)
  */
 
-const CACHE_FAST_PREFIX   = 'TMT_DASH_V37_FAST_';
+const CACHE_FAST_PREFIX   = 'TMT_DASH_V39_FAST_';
 const CACHE_DETAIL_PREFIX = 'TMT_DASH_V39_DET_';
 const CACHE_TTL_SEC       = 21600; // 6 giờ (mức tối đa của CacheService)
 const CHUNK_SIZE          = 25000; // An toàn dưới ngưỡng 100KB cho tiếng Việt UTF-8
@@ -159,7 +159,7 @@ function buildDetailSessionsData_(forceRefresh) {
   assignErrorRootCauses_(rawSessions);
 
   // Tận dụng tên KH từ chunked cache Bước 1 nếu có
-  const ds2NameMap = {};
+  const ds2NameMap = {}, ds2PhoneMap = {};
   let ds2List = [];
   try {
     const fastCached = getChunkedCache_(cache, CACHE_FAST_PREFIX);
@@ -170,12 +170,13 @@ function buildDetailSessionsData_(forceRefresh) {
   }
   ds2List.forEach(r => {
     if (r.maKH && r.ten) ds2NameMap[r.maKH] = r.ten;
+    if (r.maKH && r.sdt) ds2PhoneMap[r.maKH] = r.sdt;
   });
 
-  // Nén từ điển (Dictionary Encoding) — bổ sung tinh64 ở index 18
+  // Nén từ điển (Dictionary Encoding)
   const dicts = {
     tram: [], tenTram: [], tru: [], sung: [], kh: [], tenKH: [],
-    bienSo: [], hang: [], dong: [], gdkv: [], tinh64: []
+    bienSo: [], hang: [], dong: [], gdkv: [], tinh64: [], sdt: [], hangTru: []
   };
   const dIdx = {};
   Object.keys(dicts).forEach(k => { dIdx[k] = {}; });
@@ -220,7 +221,9 @@ function buildDetailSessionsData_(forceRefresh) {
       s.isVoucher,                                  // 19
       s.startTime,                                  // 20
       s.startMs,                                    // 21
-      s.sessionId                                   // 22
+      s.sessionId,                                  // 22
+      intern('sdt', ds2PhoneMap[s.kh] || s.sdt || ''), // 23
+      intern('hangTru', inferChargerBrand_(s.tru))  // 24
     ];
   });
 
@@ -339,6 +342,16 @@ function readCars_(sh) {
     if (plate && !byPlate[plate]) byPlate[plate] = info;
   }
   return { byKH: byKH, byPlate: byPlate };
+}
+
+function inferChargerBrand_(chargerName) {
+  const name = String(chargerName || '').trim().toUpperCase();
+  if (!name) return 'Khác';
+  if (name.includes('STC')) return 'STC';
+  if (name.includes('STARCHARGE') || name.includes('STAR CHARGE')) return 'StarCharge';
+  if (name.includes('DC METER')) return 'DC Meter';
+  if (name.includes('AC SOCKET')) return 'AC Socket';
+  return 'Khác';
 }
 
 /** Đọc động theo tên tiêu đề cột -> Không bị lệch cột & không sót doanh thu Voucher */
