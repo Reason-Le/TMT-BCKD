@@ -1,15 +1,15 @@
 /**
- * TMT-EGREEN EXECUTIVE DASHBOARD v3.5 (FAST GZIP + CHUNKED CACHE)
+ * TMT-EGREEN EXECUTIVE DASHBOARD v3.8 (FAST GZIP + CHUNKED CACHE)
  * - Đọc động theo tên tiêu đề cột -> Không bao giờ lệch cột khi thêm/chèn cột mới
- * - Chống sót doanh thu Voucher (tự lấy Chi_phi_truoc_giam_gia nếu Doanh_thu_sau_giam_VAT = 0 và kWh > 0)
+ * - Doanh thu dùng thống nhất cột Doanh_thu_sau_giam_VAT
  * - Báo rõ mốc giờ phiên sạc mới nhất & trạng thái "Hôm nay chưa hết ngày"
  * - Bước 1 (Fast): JSON thuần lưu CACHE_FAST_PREFIX
  * - Bước 2 (Detail): Nén Gzip Base64 ('GZ:...') giảm ~8 lần dung lượng, lưu CACHE_DETAIL_PREFIX
  * - Không cần cấp quyền Google Drive (chỉ dùng SpreadsheetApp + CacheService)
  */
 
-const CACHE_FAST_PREFIX   = 'TMT_DASH_V35_FAST_';
-const CACHE_DETAIL_PREFIX = 'TMT_DASH_V35_DET_';
+const CACHE_FAST_PREFIX   = 'TMT_DASH_V37_FAST_';
+const CACHE_DETAIL_PREFIX = 'TMT_DASH_V39_DET_';
 const CACHE_TTL_SEC       = 21600; // 6 giờ (mức tối đa của CacheService)
 const CHUNK_SIZE          = 25000; // An toàn dưới ngưỡng 100KB cho tiếng Việt UTF-8
 
@@ -216,7 +216,11 @@ function buildDetailSessionsData_(forceRefresh) {
       Math.round(s.hrs * 1000) / 1000,              // 15
       s.catCode,                                    // 16
       s.rcCode,                                     // 17
-      intern('tinh64', s.tinh64 || 'Chưa xác định') // 18 (64 tỉnh thành cũ)
+      intern('tinh64', s.tinh64 || 'Chưa xác định'),// 18 (64 tỉnh thành cũ)
+      s.isVoucher,                                  // 19
+      s.startTime,                                  // 20
+      s.startMs,                                    // 21
+      s.sessionId                                   // 22
     ];
   });
 
@@ -250,7 +254,7 @@ function warmDashboardCache() {
   const detStr = getDetailSessionsData(true);
   const t2 = Date.now();
   Logger.log(
-    'Warm v3.5 OK | Fast: ' + (fastStr.length / 1024).toFixed(1) + ' KB (' + (t1 - t0) + ' ms)' +
+    'Warm v3.6 OK | Fast: ' + (fastStr.length / 1024).toFixed(1) + ' KB (' + (t1 - t0) + ' ms)' +
     ' | Detail (GZ): ' + (detStr.length / 1024).toFixed(1) + ' KB (' + (t2 - t1) + ' ms)'
   );
 }
@@ -367,6 +371,8 @@ function readAndMergeSessions_(shHist, shRaw, stationMap, carMaps) {
     const cKwh     = findCol(['tong_kwh'], 12);
     const cPreDisc = findCol(['chi_phi_truoc_giam_gia', 'chi_phi_truoc_giam'], -1);
     const cRev     = findCol(['doanh_thu_sau_giam_vat', 'doanh_thu'], 13);
+    const cVoucher = findCol(['ma_voucher', 'mã voucher', 'ma voucher', 'voucher', 'voucher_code', 'voucher code', 'voucher_id', 'voucher id', 'voucher_name', 'voucher_applied', 'is_voucher', 'ten_voucher', 'tên voucher', 'ma_coupon', 'coupon_code', 'ma_giam_gia', 'mã giảm giá', 'ma_khuyen_mai'], -1);
+    const cDiscount = findCol(['tien_giam_gia', 'tiền giảm giá', 'so_tien_giam', 'số tiền giảm', 'gia_tri_giam_gia', 'giá trị giảm giá', 'voucher_discount', 'voucher_value', 'discount_amount', 'giam_gia', 'giảm giá'], -1);
     const cStatus  = findCol(['trang_thai'], 14);
     const cDong    = findCol(['dong_xe'], -1);
 
@@ -380,15 +386,17 @@ function readAndMergeSessions_(shHist, shRaw, stationMap, carMaps) {
       const dateStr = toIsoDate_(r[cNgay]);
       if (!dateStr) continue;
 
-      const startMs = parseTsMs_(r[cStart], dateStr);
-      let hour = 12, dow = 1;
+      const startMs = parseTsMs_(r[cStart], '');
+      const dateParts = dateStr.split('-').map(Number);
+      let hour = -1;
+      const dow = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2])).getUTCDay();
       if (startMs > 0) {
         const vn = new Date(startMs + 7 * 3600000);
         hour = vn.getUTCHours();
-        dow = vn.getUTCDay();
       }
 
-      const hrs = toNum_(r[cHrs]);
+      const rawHrs = toNum_(r[cHrs]);
+      const hrs = rawHrs >= 0 && rawHrs <= 12 ? rawHrs : 0;
       const tram = String(r[cTram] || '').trim();
       const stInfo = stationMap[tram];
       const tenTram = String(r[cTenTram] || '').trim() || (stInfo ? stInfo.ten : tram);
@@ -398,12 +406,15 @@ function readAndMergeSessions_(shHist, shRaw, stationMap, carMaps) {
       const bienSo = String(r[cBienSo] || '').trim();
       const kwh = toNum_(r[cKwh]);
 
-      // Chống sót Voucher: ưu tiên Doanh_thu_sau_giam_VAT; nếu = 0 mà kWh > 0 thì lấy Chi_phi_truoc_giam_gia
-      let rev = toNum_(r[cRev]);
-      if (rev <= 0 && kwh > 0 && cPreDisc !== -1) {
-        const preVal = toNum_(r[cPreDisc]);
-        if (preVal > 0) rev = preVal;
-      }
+      const rawRev = toNum_(r[cRev]);
+      const preVal = cPreDisc !== -1 ? toNum_(r[cPreDisc]) : 0;
+      const rev = rawRev;
+      const voucherText = cVoucher !== -1 ? String(r[cVoucher] || '').trim().toLowerCase() : '';
+      const hasVoucherCode = !!voucherText &&
+        !/^(0|false|no|none|null|n\/a|-)$/i.test(voucherText) &&
+        !/^(không|khong)(\s|$)/.test(voucherText);
+      const discount = cDiscount !== -1 ? toNum_(r[cDiscount]) : 0;
+      const isVoucher = hasVoucherCode || discount > 0 || (preVal > 0 && rawRev <= 0 && kwh > 0);
 
       const status = String(r[cStatus] || '').trim();
       const car = (kh && carMaps.byKH[kh]) || (bienSo && carMaps.byPlate[normPlate_(bienSo)]) || null;
@@ -417,15 +428,21 @@ function readAndMergeSessions_(shHist, shRaw, stationMap, carMaps) {
       else if (status === 'Đang sạc' && rev <= 0 && kwh <= 0) catCode = 3;
       else if (status === 'Đã kết thúc' && rev <= 0 && kwh <= 0) catCode = 2;
       else if (status === 'Đã kết thúc' && rev <= 0 && kwh > 0) catCode = 4;
-      else catCode = 0;
+      else if (status !== 'Đã kết thúc') catCode = 5;
+
+      const vnStart = startMs > 0 ? new Date(startMs + 7 * 3600000) : null;
+      const startTime = vnStart
+        ? `${String(vnStart.getUTCHours()).padStart(2, '0')}:${String(vnStart.getUTCMinutes()).padStart(2, '0')}`
+        : '';
 
       list.push({
-        dateStr: dateStr, startMs: startMs, hour: hour, dow: dow,
+        sessionId: key, dateStr: dateStr, startMs: startMs, hour: hour, dow: dow,
         tram: tram, tenTram: tenTram,
         gdkv: stInfo ? stInfo.gdkv : 'Chưa phân bổ',
         tinh64: stInfo ? stInfo.tinh64 : getProvince64_(tram, ''),
         tru: tru, sung: sung, kh: kh, tenKH: tenKH, bienSo: bienSo,
         hang: hang, dong: dong, kwh: kwh, rev: rev, hrs: hrs,
+        isVoucher: isVoucher, startTime: startTime,
         catCode: catCode, rcCode: 0
       });
     }

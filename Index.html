@@ -79,6 +79,7 @@
     .chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
 
     .seg-toggle { display: inline-flex; background: #e2e8f0; padding: 3px; border-radius: 8px; gap: 3px; }
+    .veh-compare-toggle { flex-wrap: wrap; }
     .seg-btn { border: none; background: transparent; color: var(--muted); padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .15s; }
     .seg-btn:hover { color: var(--navy); }
     .seg-btn.active { background: #fff; color: var(--navy); box-shadow: 0 1px 2px rgba(15,23,42,.12); }
@@ -208,9 +209,11 @@
           <ul class="def-list">
             <li><span class="badge b-green">Phiên hợp lệ</span> Giao dịch <strong>có doanh thu (&gt; 0đ)</strong> (bao gồm cả phiên trừ ví Voucher). Là mẫu số chuẩn tính hiệu quả kinh doanh.</li>
             <li><span class="badge b-purple">0đ có điện (kWh &gt; 0)</span> Phiên sạc thành công miễn phí 100% — <strong>tách mảng riêng</strong>, không tính vào lỗi.</li>
-            <li><span class="badge b-red">Phiên Đã hủy (Mặc định tính lỗi)</span> Khách kích hoạt nhưng hủy trước khi nạp điện.</li>
+            <li><span class="badge b-red">Phiên lỗi (Đã hủy / 0kWh / treo)</span> Ghi nhận thao tác thất bại; các phiên 0đ có kWh vẫn là thành công, không tính lỗi.</li>
             <li><span class="badge b-amber">0kWh–0đ &amp; Treo 0kWh (Tùy chọn bật thêm)</span> Phiên kết thúc/treo không phát sinh điện. Kỹ thuật có thể tích bật trên bộ lọc khi cần soi sâu.</li>
-            <li><strong>Gom cụm "Lượt ghé thất bại":</strong> Nhiều cú bấm lỗi liên tiếp của cùng <em>1 Khách × 1 Trạm × 1 Khung giờ</em> được gom thành <strong>1 lượt thất bại thực tế</strong>.</li>
+            <li><strong>Giả định gom lượt:</strong> Cùng xe (ưu tiên biển số, thiếu thì dùng mã KH) tại cùng trạm; các phiên lỗi trong vòng <strong>30 phút từ lỗi đầu tiên</strong>, không có phiên sạc thành công xen giữa, tính là <strong>1 lượt lỗi</strong> (kể cả đổi súng).</li>
+            <li><strong>Không gộp khi thiếu căn cứ:</strong> Thiếu mã xe/KH, trạm hoặc thời điểm bắt đầu chính xác thì phiên lỗi giữ riêng; nếu có phiên thành công cùng xe/trạm nhưng thiếu giờ, chuỗi lỗi tại đó cũng giữ riêng vì không xác định được thứ tự. Khác trạm, quá 30 phút hoặc đã có phiên thành công thì mở lượt mới. Lượt được gán vào ngày và trạng thái của phiên lỗi đầu tiên.</li>
+            <li><strong>Cách tính % lỗi:</strong> Lượt lỗi đã gom / (phiên sạc thành công, gồm cả 0đ có kWh + lượt lỗi đã gom). Số phiên lỗi gốc vẫn được giữ riêng để đối chiếu.</li>
             <li><strong>Doanh thu ước tính bị rơi:</strong> Chỉ tính trên các lượt <strong>Nhóm 4 (Bỏ đi)</strong> × <em>DT trung bình/phiên của chính trạm đó</em>.</li>
           </ul>
         </div>
@@ -221,6 +224,7 @@
             <li><span class="badge b-blue">Nhóm 2 — Thao tác / Kết nối chập chờn</span> Thử lại <strong>đúng vòi/trụ đó</strong> trong 30 phút thì sạc thành công.</li>
             <li><span class="badge b-red">Nhóm 3 — Nghi lỗi phần cứng vòi/trụ</span> Phải <strong>đổi sang vòi/trụ khác</strong> tại trạm trong 30 phút mới sạc được.</li>
             <li><span class="badge b-purple">Nhóm 4 — Bỏ đi (Mất khách thực sự)</span> Không có phiên thành công nào tại trạm trong 30 phút sau đó.</li>
+            <li><strong>Gán nguyên nhân cho lượt:</strong> Chọn nhóm xuất hiện nhiều nhất trong các phiên thành viên; nếu hòa, ưu tiên 3 → 2 → 1 → 4. Đây là quy ước để thống kê nhất quán, không khẳng định chắc chắn ý định của khách.</li>
             <li><strong>Nhãn độ nóng (Trạm/Trụ):</strong> <span class="badge b-red">🔴 Đang nóng</span> có lỗi trong &le;3 ngày gần nhất • <span class="badge b-amber">🟡 Theo dõi</span> 4–7 ngày • <span class="badge b-green">🟢 Đã êm</span> &gt;7 ngày không phát sinh lỗi mới.</li>
           </ul>
         </div>
@@ -269,6 +273,7 @@
       <button class="tab-btn active" data-tab="overview">📊 Tổng quan Kinh doanh</button>
       <button class="tab-btn" data-tab="stations">🔌 Trạm sạc &amp; GĐKV</button>
       <button class="tab-btn" data-tab="customers">🚗 Hồ sơ Khách hàng &amp; Rời bỏ</button>
+      <button class="tab-btn" data-tab="vehicles">🚘 Phân tích hãng &amp; dòng xe</button>
       <button class="tab-btn" data-tab="timeslot">⏱️ Khung giờ sạc</button>
       <button class="tab-btn" data-tab="errors">⚠️ Sự cố &amp; Xu hướng lỗi <span class="tab-badge" id="badgeErr">...</span></button>
       <button class="tab-btn" data-tab="cskh">📞 Phễu App &amp; CSKH (DS1/DS2) <span class="tab-badge green" id="badgeDs2">0</span></button>
@@ -304,6 +309,10 @@
       </div>
 
       <div class="kpi-grid" id="ovKpis"></div>
+      <div class="note-box" style="margin-top:-2px;">
+        Cơ cấu kWh phân loại theo phiên: thanh toán tiền (không có voucher), phiên có voucher và phiên 0đ có điện.
+        Nếu một phiên dùng đồng thời tiền và voucher, dữ liệu hiện tại chưa tách được kWh theo từng nguồn thanh toán; toàn bộ kWh của phiên được xếp vào nhóm có voucher.
+      </div>
 
       <div id="ovExecRow" class="grid-2" style="display:none;">
         <div class="card">
@@ -349,7 +358,7 @@
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-hd"><h2>Doanh thu theo ngày &amp; DT/trụ/ngày</h2><span class="sub">Cột: Trụ cũ/mới (Tr VNĐ) • Đường cam: DT/trụ/ng</span></div>
+          <div class="card-hd"><h2>Doanh thu theo ngày: thường &amp; phiên dùng voucher</h2><span class="sub">Tách theo mã/tiền giảm voucher hoặc phiên 0đ có giá trước giảm • Số liệu đến T-1</span></div>
           <div class="card-bd"><div class="chart-box"><canvas id="chOvRev"></canvas></div></div>
         </div>
         <div class="card">
@@ -358,15 +367,19 @@
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-hd"><h2>So sánh hiệu suất Trụ cũ (&ge;30 ngày) vs Trụ mới (&lt;30 ngày)</h2><span class="sub">DT/trụ/ngày (Nghìn VNĐ)</span></div>
-          <div class="card-bd"><div class="chart-box"><canvas id="chOvOldNew"></canvas></div></div>
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <h2>Sản lượng sạc theo ngày &amp; hình thức thanh toán</h2>
+            <div class="sub">kWh phiên thanh toán tiền, phiên có voucher và phiên 0đ có điện • Số liệu đến T-1</div>
+          </div>
         </div>
-        <div class="card">
-          <div class="card-hd"><h2>Sức khỏe hạ tầng (Trụ HĐ vs Trụ Offline)</h2><span class="sub">Theo dõi số trụ mất kết nối &amp; % hoạt động theo ngày</span></div>
-          <div class="card-bd"><div class="chart-box"><canvas id="chOvInfra"></canvas></div></div>
-        </div>
+        <div class="card-bd"><div class="chart-box"><canvas id="chOvKwh"></canvas></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h2>Sức khỏe hạ tầng (Trụ HĐ vs Trụ Offline)</h2><span class="sub">Theo dõi số trụ mất kết nối &amp; % hoạt động theo ngày</span></div>
+        <div class="card-bd"><div class="chart-box"><canvas id="chOvInfra"></canvas></div></div>
       </div>
 
       <div class="card">
@@ -394,11 +407,92 @@
                   <th class="num">Tỷ lệ trụ HĐ</th><th class="num">Tổng doanh thu</th><th class="num">DT/trụ/ngày</th>
                   <th class="num">Tổng phiên</th><th class="num">Phiên/trụ/ngày</th><th class="num">Tổng giờ sạc</th>
                   <th class="num">Giờ/trụ/ngày</th><th class="num">KH ĐK mới</th>
+                  <th class="num">Tổng kWh</th><th class="num">kWh tiền</th><th class="num">kWh phiên voucher</th><th class="num">kWh miễn phí</th>
                 </tr>
               </thead>
               <tbody id="tbOvMonth"></tbody>
             </table>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHÂN TÍCH HÃNG & DÒNG XE ==================== -->
+    <section id="tab-vehicles" class="tab-panel">
+      <div id="wait-vehicles" class="detail-wait">
+        <div class="spinner"></div>
+        <strong>Đang đồng bộ dữ liệu phiên sạc để phân tích xe...</strong>
+        <span style="color:#64748b;font-size:12px;">Dashboard sẽ hiển thị ngay khi hoàn tất</span>
+      </div>
+      <div id="body-vehicles" style="display:none;">
+        <div class="filter-bar">
+          <div class="fg"><label>Từ ngày</label><input type="date" id="vehFrom" onchange="renderVehicleAnalytics()" /></div>
+          <div class="fg"><label>Đến ngày</label><input type="date" id="vehTo" onchange="renderVehicleAnalytics()" /></div>
+          <div class="fg"><label>Miền / Đơn vị</label><select id="vehMien" onchange="onVehScopeChange('mien')"><option value="">Tất cả miền</option></select></div>
+          <div class="fg"><label>GĐKV</label><select id="vehGdkv" onchange="onVehScopeChange('gdkv')"><option value="">Tất cả GĐKV</option></select></div>
+          <div class="fg"><label>Tỉnh</label><select id="vehTinh" onchange="onVehScopeChange('tinh')"><option value="">Tất cả tỉnh</option></select></div>
+          <div class="fg"><label>Trạm</label><select id="vehTram" onchange="renderVehicleAnalytics()"><option value="">Tất cả trạm</option></select></div>
+          <div class="fg"><label>Hãng xe</label><select id="vehBrand" onchange="onVehBrandChange()"><option value="">Tất cả hãng xe</option></select></div>
+          <div class="fg"><label>Dòng xe</label><select id="vehModel" onchange="renderVehicleAnalytics()"><option value="">Tất cả dòng xe</option></select></div>
+          <div class="fg"><label>Loại phiên</label><select id="vehStatus" onchange="renderVehicleAnalytics()"><option value="">Tất cả phiên</option><option value="success">Sạc thành công</option><option value="error">Lượt lỗi đã gom cụm</option></select></div>
+          <div class="fg"><label>Nhóm nguyên nhân lỗi</label><select id="vehErrorReason" onchange="onVehReasonChange()"><option value="">Tất cả nguyên nhân</option></select></div>
+        </div>
+
+        <div class="kpi-grid" id="vehKpis"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd">
+              <div><h2>So sánh các dòng xe</h2><span class="sub" id="vehCompareNote">Top dòng xe trong kỳ chọn</span></div>
+              <div class="seg-toggle veh-compare-toggle">
+                <button type="button" class="seg-btn active" id="btnVehMetricRev" onclick="setVehCompareMetric('rev',this)">Doanh thu</button>
+                <button type="button" class="seg-btn" id="btnVehMetricKwh" onclick="setVehCompareMetric('kwh',this)">kWh/phiên</button>
+                <button type="button" class="seg-btn" id="btnVehMetricErr" onclick="setVehCompareMetric('err',this)">% lỗi</button>
+                <button type="button" class="seg-btn" id="btnVehMetricDuration" onclick="setVehCompareMetric('duration',this)">Phút/phiên</button>
+                <button type="button" class="seg-btn" id="btnVehMetricCadence" onclick="setVehCompareMetric('cadence',this)">Ngày/lần sạc</button>
+              </div>
+            </div>
+            <div class="card-bd"><div class="chart-box"><canvas id="chVehCompare"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div><h2>Hành vi sạc theo khung giờ</h2><span class="sub">Phiên sạc thành công và lượt lỗi đã gom cụm theo giờ bắt đầu</span></div></div>
+            <div class="card-bd"><div class="chart-box"><canvas id="chVehHour"></canvas></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd"><div><h2>Hành vi sạc theo thứ</h2><span class="sub">Phiên thành công và phiên lỗi theo ngày trong tuần</span></div></div>
+            <div class="card-bd"><div class="chart-box"><canvas id="chVehDow"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div><h2>Khách quay lại sau khi gặp lỗi</h2><span class="sub">Sau lỗi trong kỳ lọc; sạc lại ở bất kỳ trạm nào trong 30 ngày</span></div></div>
+            <div class="card-bd">
+              <div class="chart-box"><canvas id="chVehRetention"></canvas></div>
+              <div class="note-box" id="vehRetentionNote" style="display:none;margin-top:10px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hd"><div><h2>Hiệu quả &amp; quay lại theo dòng xe</h2><span class="sub">Khách nhận diện được bằng biển số hoặc mã KH; quay lại trong 30 ngày sau lỗi</span></div></div>
+            <div class="card-bd"><div class="tbl-wrap" id="vehModelTable"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><div><h2>Nguyên nhân lỗi thường gặp</h2><span class="sub">Phân loại theo nhóm nguyên nhân suy luận hiện có</span></div></div>
+            <div class="card-bd"><div class="tbl-wrap" id="vehErrorTable"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><div><h2>Trạm được nhóm xe sử dụng nhiều nhất</h2><span class="sub">Xếp theo số phiên sạc thành công; kèm doanh thu, kWh và lỗi</span></div></div>
+          <div class="card-bd"><div class="tbl-wrap" id="vehStationTable"></div></div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-hd"><div><h2>Chi tiết lượt lỗi để đối chiếu</h2><span class="sub" id="vehFailureDetailNote">Mở từng lượt để xem mã phiên và thông tin các phiên lỗi gốc</span></div></div>
+          <div class="card-bd"><div class="tbl-wrap" id="vehFailureDetailTable"></div></div>
         </div>
       </div>
     </section>
@@ -538,6 +632,17 @@
             </div>
           </div>
 
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-hd"><div><h2>Doanh thu theo giờ &amp; dòng xe tại trạm</h2><div class="sub">Mỗi màu là một dòng xe; phân bổ theo giờ bắt đầu phiên</div></div></div>
+              <div class="card-bd"><div class="chart-box"><canvas id="chSt1VehicleHour"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-hd"><div><h2>Dòng xe theo từng trụ sạc</h2><div class="sub">Giờ đông phiên, giờ doanh thu cao và lần sạc gần nhất</div></div></div>
+              <div class="card-bd"><div class="tbl-wrap" id="st1VehicleTable"></div></div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-hd">
               <div><h2 id="st1SubTitle">Chi tiết vận hành từng Trụ &amp; Súng sạc</h2><div class="sub" id="st1SubNote">--</div></div>
@@ -667,7 +772,7 @@
       <div id="wait-errors" class="detail-wait"><div class="spinner"></div><strong>Đang đồng bộ ngầm phân tích Sự cố &amp; Xu hướng lỗi...</strong></div>
       <div id="body-errors" style="display:none;">
         <div class="note-box" id="erScopeNote">
-          <strong>Chế độ báo cáo tinh gọn:</strong> Mặc định chỉ tính <strong>Phiên Đã hủy</strong> để phản ánh đúng lỗi vận hành không bị đội dữ liệu.
+          <strong>Chế độ báo cáo tinh gọn:</strong> Mặc định chỉ bật <strong>Đã hủy</strong>; có thể bật thêm 0kWh–0đ và Treo 0kWh để soi sâu. Tỷ lệ lỗi dùng lượt đã gom, không dùng số lần ghi nhận thô.
         </div>
         <div class="filter-bar">
           <div class="fg" style="min-width:290px;">
@@ -711,7 +816,7 @@
           <div class="card-hd">
             <div>
               <h2>Biểu đồ Xu hướng Lỗi theo từng ngày (Tự động lọc theo Trạm / GĐKV / Tỉnh)</h2>
-              <div class="sub">Cột chồng số phiên lỗi theo ngày • Đường đen: Tỷ lệ lỗi (%) trên tổng phiên</div>
+              <div class="sub">Cột chồng số lượt lỗi sau gom theo ngày • Đường đen: Tỷ lệ lượt lỗi / (phiên hợp lệ + lượt lỗi)</div>
             </div>
             <div class="seg-toggle">
               <button type="button" class="seg-btn active" id="btnErTrendRc" onclick="setErTrendMode('rc')">Theo 4 Nguyên nhân</button>
@@ -769,6 +874,8 @@
   <script>
     /* ==================== TRẠNG THÁI & HẰNG SỐ ==================== */
     let FAST = null, DETAIL = null, CHARTS = {};
+    let VEH_COMPARE_METRIC = 'rev', VEH_SUCCESS_INDEX = null, VEH_SUCCESS_SOURCE = null;
+    let FAILURE_INCIDENT_SOURCE = null, FAILURE_INCIDENT_INDEX = null;
     let ACTIVE_TAB = 'overview';
     let OV_SAME_PERIOD = true, OV_COMP_METRIC = 'dt';
     let ST_TOP_METRIC = 'total', ST_GDKV_METRIC = 'total', ACTIVE_ST1_SUB = 'guns';
@@ -823,6 +930,7 @@
       else if (DETAIL) {
         if (ACTIVE_TAB === 'stations') renderStations();
         else if (ACTIVE_TAB === 'customers') renderCustomers();
+        else if (ACTIVE_TAB === 'vehicles') renderVehicleAnalytics();
         else if (ACTIVE_TAB === 'timeslot') renderTimeslot();
         else if (ACTIVE_TAB === 'errors') renderErrors();
       }
@@ -857,7 +965,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
 
     function refreshAll() {
       DETAIL = null;
-      try { localStorage.removeItem('TMT_FAST_V35'); localStorage.removeItem('TMT_DET_V35'); } catch (e) {}
+      try { localStorage.removeItem('TMT_FAST_V37'); localStorage.removeItem('TMT_DET_V37'); } catch (e) {}
       toggleDetailPanels(false);
       loadPhase1(true);
     }
@@ -866,8 +974,9 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       const loader = document.getElementById('loader'), errBanner = document.getElementById('errBanner'), btnRefresh = document.getElementById('btnRefresh');
       errBanner.style.display = 'none'; btnRefresh.disabled = true;
 
+      let reloadDetail = forceRefresh;
       if (!forceRefresh) {
-        const cachedFast = readLocal_('TMT_FAST_V35');
+        const cachedFast = readLocal_('TMT_FAST_V37');
         if (cachedFast) {
           FAST = cachedFast;
           initFastUI();
@@ -875,6 +984,8 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
           loadPhase2(false);
           return;
         }
+        try { localStorage.removeItem('TMT_DET_V37'); } catch (e) {}
+        reloadDetail = true;
       }
 
       loader.classList.remove('hidden');
@@ -888,10 +999,10 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
               st.model = inferStationModel_(st.ten);
               st.tinh64 = st.tinh64 || st.tinh || 'Chưa xác định';
             });
-            saveLocal_('TMT_FAST_V35', FAST);
+            saveLocal_('TMT_FAST_V37', FAST);
             initFastUI();
             loader.classList.add('hidden');
-            loadPhase2(forceRefresh);
+            loadPhase2(reloadDetail);
           } catch (e) {
             loader.classList.add('hidden'); btnRefresh.disabled = false;
             showError('Lỗi đọc dữ liệu Bước 1: ' + e.message);
@@ -903,12 +1014,12 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         });
 
       if (forceRefresh) runner.clearAllDashboardCaches();
-      else runner.getFastOverviewData(false);
+      else runner.getFastOverviewData(reloadDetail);
     }
 
     function loadPhase2(forceRefresh) {
       if (!forceRefresh) {
-        const cachedDet = readLocal_('TMT_DET_V35');
+        const cachedDet = readLocal_('TMT_DET_V37');
         if (cachedDet) {
           DETAIL = cachedDet;
           initDetailUI();
@@ -925,7 +1036,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         .withSuccessHandler(async res => {
           try {
             DETAIL = await decodePayload_(res);
-            saveLocal_('TMT_DET_V35', DETAIL);
+            saveLocal_('TMT_DET_V37', DETAIL);
             initDetailUI();
             setDetailPill('ready', `✓ Đủ ${fmtInt(DETAIL.sessions.length)} phiên`);
             toggleDetailPanels(true);
@@ -950,7 +1061,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
     }
 
     function toggleDetailPanels(ready) {
-      ['stations', 'customers', 'timeslot', 'errors'].forEach(t => {
+      ['stations', 'customers', 'vehicles', 'timeslot', 'errors'].forEach(t => {
         document.getElementById('wait-' + t).style.display = ready ? 'none' : 'flex';
         document.getElementById('body-' + t).style.display = ready ? 'block' : 'none';
       });
@@ -1002,8 +1113,13 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
     function initDetailUI() {
       const minD = DETAIL.minDate || FAST.minDate || '', maxD = DETAIL.maxDate || FAST.maxDate || '';
       const mtdStart = maxD ? (maxD.slice(0, 7) + '-01') : minD;
-      setInputVal('stFrom', mtdStart >= minD ? mtdStart : minD);
-      setInputVal('stTo', maxD);
+      const stationMin = FAST.minDate || DETAIL.minDate || '';
+      const stationMax = FAST.maxDate || DETAIL.maxDate || '';
+      const stationMtdStart = stationMax ? (stationMax.slice(0, 7) + '-01') : stationMin;
+      setInputVal('stFrom', stationMtdStart >= stationMin ? stationMtdStart : stationMin);
+      setInputVal('stTo', stationMax);
+      setInputVal('vehFrom', minD);
+      setInputVal('vehTo', maxD);
       ['cu', 'ts', 'er'].forEach(p => { setInputVal(p + 'From', minD); setInputVal(p + 'To', maxD); });
 
       const stations = FAST.stations || [];
@@ -1028,6 +1144,17 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       syncStationDropdown();
 
       fillSelect('cuHang', hangs, 'Tất cả hãng xe');
+      fillSelect('vehMien', miens, 'Tất cả miền');
+      fillSelect('vehGdkv', gdkvs, 'Tất cả GĐKV');
+      fillSelect('vehTinh', tinhs, 'Tất cả tỉnh');
+      fillSelectObj('vehTram', trams, 'Tất cả trạm');
+      fillSelect('vehBrand', hangs, 'Tất cả hãng xe');
+      fillSelect('vehModel', uniqSorted(DETAIL.dicts.dong || []), 'Tất cả dòng xe');
+      fillSelectObj('vehErrorReason', [
+        { val: 34, label: '3–4. Sự cố trụ / bỏ đi' },
+        ...Object.keys(RC_META).map(code => ({ val: code, label: RC_META[code].short }))
+      ], 'Tất cả nguyên nhân');
+      setInputVal('vehErrorReason', '34');
       fillSelect('cuGdkv', gdkvs, 'Tất cả GĐKV');
       fillSelect('cuTinh', tinhs, 'Tất cả tỉnh (64 cũ)');
       fillSelectObj('cuTram', trams, 'Tất cả trạm');
@@ -1228,37 +1355,140 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       return { total30: baseActual + forecastRem, method: 'Xu hướng + Thứ' };
     }
 
+    function matchesOverviewStationGroup_(station, date, group) {
+      if (group === 'all') return true;
+      let ageGroup = '';
+      if (station && station.ngayOn) {
+        ageGroup = daysAgo_(station.ngayOn, date) >= 30 ? 'old' : 'new';
+      } else if (station) {
+        const ageLabel = String(station.tuoi || '').toLowerCase();
+        if (ageLabel.includes('cũ') || ageLabel.includes('old') || ageLabel.includes('>=30')) ageGroup = 'old';
+        else if (ageLabel.includes('mới') || ageLabel.includes('new') || ageLabel.includes('<30')) ageGroup = 'new';
+      }
+      return ageGroup === group;
+    }
+
+    function sumCompletedSessionRevenue_(from, to, group) {
+      if (!DETAIL || !DETAIL.sessions) return null;
+      const stationByCode = {};
+      (FAST.stations || []).forEach(st => { stationByCode[st.ma] = st; });
+      let total = 0;
+      DETAIL.sessions.forEach(s => {
+        if (s[16] !== 0 || (from && s[0] < from) || (to && s[0] > to)) return;
+        const stationCode = DETAIL.dicts.tram[s[3]] || '';
+        if (!matchesOverviewStationGroup_(stationByCode[stationCode], s[0], group)) return;
+        total += s[14];
+      });
+      return total;
+    }
+
+    function getOverviewEnergyStats_(from, to, group, excludeToday, sameMonthDayLimit) {
+      if (!DETAIL || !DETAIL.sessions) return null;
+      const stationByCode = {};
+      (FAST.stations || []).forEach(st => { stationByCode[st.ma] = st; });
+      const stats = {
+        cashKwh: 0, voucherKwh: 0, freeKwh: 0,
+        cashSessions: 0, voucherSessions: 0, freeSessions: 0,
+        byDay: {}, byMonth: {}
+      };
+      DETAIL.sessions.forEach(s => {
+        if ((s[16] !== 0 && s[16] !== 4) || (from && s[0] < from) || (to && s[0] > to)) return;
+        if (excludeToday && FAST.todayIso && s[0] >= FAST.todayIso) return;
+        if (sameMonthDayLimit && Number(s[0].slice(8, 10)) > sameMonthDayLimit) return;
+        const stationCode = DETAIL.dicts.tram[s[3]] || '';
+        if (!matchesOverviewStationGroup_(stationByCode[stationCode], s[0], group)) return;
+        const bucket = s[16] === 4 ? 'free' : (s[19] === true ? 'voucher' : 'cash');
+        const kwhKey = bucket + 'Kwh', sessionsKey = bucket + 'Sessions';
+        stats[kwhKey] += s[13];
+        stats[sessionsKey]++;
+        if (!stats.byDay[s[0]]) stats.byDay[s[0]] = { cash: 0, voucher: 0, free: 0 };
+        if (!stats.byMonth[s[0].slice(0, 7)]) stats.byMonth[s[0].slice(0, 7)] = { cash: 0, voucher: 0, free: 0 };
+        stats.byDay[s[0]][bucket] += s[13];
+        stats.byMonth[s[0].slice(0, 7)][bucket] += s[13];
+      });
+      stats.total = stats.cashKwh + stats.voucherKwh + stats.freeKwh;
+      return stats;
+    }
+
     /* ==================== TAB 1: TỔNG QUAN ==================== */
     function renderOverview() {
       if (!FAST) return;
       const from = getVal('ovFrom'), to = getVal('ovTo'), grp = getVal('ovGroup');
       const allDaily = FAST.daily || [];
       const rows = allDaily.filter(r => (!from || r.d >= from) && (!to || r.d <= to));
-      const cur = aggDailySlice_(rows, grp);
+      const yesterdayIso = FAST.todayIso ? shiftIsoDays_(FAST.todayIso, -1) : '';
+      const completedTo = yesterdayIso && (!to || to >= FAST.todayIso) ? yesterdayIso : to;
+      const completedRows = allDaily.filter(r =>
+        (!from || r.d >= from) &&
+        (!completedTo || r.d <= completedTo) &&
+        (!FAST.todayIso || r.d < FAST.todayIso)
+      );
+      const cur = aggDailySlice_(completedRows, grp);
+      const todayRow = allDaily.find(r => r.d === FAST.todayIso);
+      const todayInRange = !!(todayRow && FAST.todayIso && (!from || FAST.todayIso >= from) && (!to || FAST.todayIso <= to));
+      const todayDT = todayInRange
+        ? (grp === 'old' ? todayRow.dtCu : (grp === 'new' ? todayRow.dtMoi : todayRow.tongDT))
+        : 0;
+      const todaySessions = todayInRange
+        ? (grp === 'old' ? todayRow.phienCu : (grp === 'new' ? todayRow.phienMoi : todayRow.tongPhien))
+        : 0;
 
       let prev = null, prevLabel = '';
-      const pr = getSamePeriodPrevRange_(from, to);
+      const pr = completedRows.length
+        ? getSamePeriodPrevRange_(from || completedRows[0].d, completedTo || completedRows[completedRows.length - 1].d)
+        : null;
       if (pr) {
         const pRows = allDaily.filter(r => r.d >= pr.pFrom && r.d <= pr.pTo);
         if (pRows.length) { prev = aggDailySlice_(pRows, grp); prevLabel = pr.label; }
       }
 
-      const fc30 = forecast30DayRevenue_(allDaily, rows, grp, FAST.todayIso);
+      const fc30 = forecast30DayRevenue_(allDaily, completedRows, grp, FAST.todayIso);
       const runRate30 = fc30.total30;
       const newShare = cur.sumDT ? (cur.sumDtMoi / cur.sumDT) * 100 : 0;
+      const sessionRevenue = sumCompletedSessionRevenue_(from, to, grp);
+      const topRevenue = sessionRevenue === null ? cur.sumDT + todayDT : sessionRevenue;
+      const prevRevenue = prev && pr ? sumCompletedSessionRevenue_(pr.pFrom, pr.pTo, grp) : null;
+      const topSessions = cur.sumPhien + todaySessions;
+      const energy = getOverviewEnergyStats_(from, to, grp, false);
+      const topKwh = energy ? energy.total : null;
+      const reportDays = completedRows.length + (todayInRange ? 1 : 0);
+      const completedThrough = completedRows.length ? fmtFullDate(completedRows[completedRows.length - 1].d) : 'T-1';
+      const liveNote = todayInRange
+        ? 'Đã gồm hôm nay đến giờ • cập nhật mỗi 1 giờ'
+        : 'Dữ liệu ngày hoàn tất';
 
       document.getElementById('ovKpis').innerHTML = `
         <div class="kpi-card">
-          <div class="kpi-label">Tổng doanh thu (${rows.length} ngày)</div>
-          <div class="kpi-val">${fmtMoney(cur.sumDT)}</div>
-          <div class="kpi-sub">DT/trụ/ng: <strong>${fmtMoney(cur.dtTruNgay)}</strong> • Dự báo 30ng (${fc30.method}): <strong>${fmtDec(runRate30 / 1e6, 1)} tr</strong></div>
-          ${prev ? fmtDeltaTag_(cur.sumDT, prev.sumDT, prevLabel) : ''}
+          <div class="kpi-label">Tổng doanh thu (${reportDays} ngày)</div>
+          <div class="kpi-val">${fmtMoney(topRevenue)}</div>
+          <div class="kpi-sub">${liveNote} • DT/trụ/ng đến ${completedThrough}: <strong>${fmtMoney(cur.dtTruNgay)}</strong> • Dự báo 30ng: <strong>${fmtDec(runRate30 / 1e6, 1)} tr</strong></div>
+          ${prev && !todayInRange ? fmtDeltaTag_(topRevenue, prevRevenue === null ? prev.sumDT : prevRevenue, prevLabel) : ''}
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">Tổng điện năng sạc</div>
+          <div class="kpi-val">${topKwh === null ? '...' : `${fmtDec(topKwh, 1)} <span style="font-size:13px;font-weight:600;color:#64748b">kWh</span>`}</div>
+          <div class="kpi-sub">${topKwh === null ? 'Đang tải chi tiết phiên sạc' : `${liveNote} • ${fmtDec(energy.cashSessions + energy.voucherSessions ? topKwh / (energy.cashSessions + energy.voucherSessions) : 0, 1)} kWh/phiên có thanh toán`}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">kWh phiên thanh toán tiền</div>
+          <div class="kpi-val">${energy ? `${fmtDec(energy.cashKwh, 1)} <span style="font-size:13px;font-weight:600;color:#64748b">kWh</span>` : '...'}</div>
+          <div class="kpi-sub">${energy ? `${fmtInt(energy.cashSessions)} phiên không có voucher • ${fmtDec(topKwh ? energy.cashKwh / topKwh * 100 : 0, 1)}% tổng kWh` : 'Đang tải chi tiết phiên sạc'}</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-label">kWh thuộc phiên có voucher</div>
+          <div class="kpi-val">${energy ? `${fmtDec(energy.voucherKwh, 1)} <span style="font-size:13px;font-weight:600;color:#64748b">kWh</span>` : '...'}</div>
+          <div class="kpi-sub">${energy ? `${fmtInt(energy.voucherSessions)} phiên • ${fmtDec(topKwh ? energy.voucherKwh / topKwh * 100 : 0, 1)}% tổng kWh` : 'Đang tải chi tiết phiên sạc'}</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">kWh miễn phí (0đ có điện)</div>
+          <div class="kpi-val">${energy ? `${fmtDec(energy.freeKwh, 1)} <span style="font-size:13px;font-weight:600;color:#64748b">kWh</span>` : '...'}</div>
+          <div class="kpi-sub">${energy ? `${fmtInt(energy.freeSessions)} phiên • ${fmtDec(topKwh ? energy.freeKwh / topKwh * 100 : 0, 1)}% tổng kWh` : 'Đang tải chi tiết phiên sạc'}</div>
         </div>
         <div class="kpi-card blue">
           <div class="kpi-label">Tổng phiên sạc hợp lệ</div>
-          <div class="kpi-val">${fmtInt(cur.sumPhien)}</div>
-          <div class="kpi-sub">BQ <strong>${fmtDec(cur.sumPhien / cur.nDays, 1)}</strong> phiên/ng • <strong>${fmtDec(cur.phienTruNgay, 2)}</strong> phiên/trụ/ng</div>
-          ${prev ? fmtDeltaTag_(cur.sumPhien, prev.sumPhien, prevLabel) : ''}
+          <div class="kpi-val">${fmtInt(topSessions)}</div>
+          <div class="kpi-sub">${liveNote} • <strong>${fmtDec(cur.phienTruNgay, 2)}</strong> phiên/trụ/ng đến ${completedThrough}</div>
+          ${prev && !todayInRange ? fmtDeltaTag_(topSessions, prev.sumPhien, prevLabel) : ''}
         </div>
         <div class="kpi-card purple">
           <div class="kpi-label">Hiệu suất giờ sạc &amp; Đơn giá</div>
@@ -1280,22 +1510,55 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         </div>
       `;
 
-      renderOvExecBlocks(from, to);
+      renderOvExecBlocks(from, completedTo);
       renderOvCompareChart();
 
-     const chartRows = rows.filter(r => !FAST.todayIso || r.d < FAST.todayIso);
+      const chartRows = rows.filter(r => !FAST.todayIso || r.d < FAST.todayIso);
       const labels = chartRows.map(r => fmtShortDate(r.d));
+      const energyByDay = energy ? energy.byDay : {};
+      const dailyRevenueSplit = {};
+      if (DETAIL && DETAIL.sessions) {
+        const stationByCode = {};
+        (FAST.stations || []).forEach(st => { stationByCode[st.ma] = st; });
+        DETAIL.sessions.forEach(s => {
+          if (s[16] !== 0 || (from && s[0] < from) || (to && s[0] > to) || (FAST.todayIso && s[0] >= FAST.todayIso)) return;
+          const stationCode = DETAIL.dicts.tram[s[3]] || '';
+          const station = stationByCode[stationCode];
+          if (!matchesOverviewStationGroup_(station, s[0], grp)) return;
+          if (!dailyRevenueSplit[s[0]]) dailyRevenueSplit[s[0]] = { normal: 0, voucher: 0 };
+          if (s[19] === true) dailyRevenueSplit[s[0]].voucher += s[14];
+          else dailyRevenueSplit[s[0]].normal += s[14];
+        });
+      }
       makeChart('chOvRev', {
         type: 'bar',
         data: {
           labels,
-          datasets: [
-            { type: 'bar', label: 'Trụ cũ (Tr VNĐ)', data: chartRows.map(r => +(r.dtCu / 1e6).toFixed(2)), backgroundColor: '#059669', stack: 'rev', yAxisID: 'y' },
-            { type: 'bar', label: 'Trụ mới (Tr VNĐ)', data: chartRows.map(r => +(r.dtMoi / 1e6).toFixed(2)), backgroundColor: '#34d399', stack: 'rev', yAxisID: 'y' },
-            { type: 'line', label: 'DT/trụ/ng (Nghìn đ)', data: chartRows.map(r => { const tr = grp==='old'?r.truCu:(grp==='new'?r.truMoi:r.tongTru); const dt = grp==='old'?r.dtCu:(grp==='new'?r.dtMoi:r.tongDT); return tr ? +(dt/tr/1e3).toFixed(1) : 0; }), borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, tension: .25, yAxisID: 'y1' }
-          ]
+          datasets: DETAIL && DETAIL.sessions
+            ? [
+                { type: 'bar', label: 'Doanh thu thường (Tr VNĐ)', data: chartRows.map(r => +(((dailyRevenueSplit[r.d] || {}).normal || 0) / 1e6).toFixed(2)), backgroundColor: '#059669', stack: 'rev', yAxisID: 'y' },
+                { type: 'bar', label: 'Doanh thu phiên dùng voucher (Tr VNĐ)', data: chartRows.map(r => +(((dailyRevenueSplit[r.d] || {}).voucher || 0) / 1e6).toFixed(2)), backgroundColor: '#7c3aed', stack: 'rev', yAxisID: 'y' },
+                { type: 'line', label: 'DT/trụ/ng (Nghìn đ)', data: chartRows.map(r => { const tr = grp==='old'?r.truCu:(grp==='new'?r.truMoi:r.tongTru); const dt = grp==='old'?r.dtCu:(grp==='new'?r.dtMoi:r.tongDT); return tr ? +(dt/tr/1e3).toFixed(1) : 0; }), borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, tension: .25, yAxisID: 'y1' }
+              ]
+            : [
+                { type: 'bar', label: 'Tổng doanh thu (chưa phân loại voucher)', data: chartRows.map(r => +((grp==='old'?r.dtCu:(grp==='new'?r.dtMoi:r.tongDT))/1e6).toFixed(2)), backgroundColor: '#059669', stack: 'rev', yAxisID: 'y' },
+                { type: 'line', label: 'DT/trụ/ng (Nghìn đ)', data: chartRows.map(r => { const tr = grp==='old'?r.truCu:(grp==='new'?r.truMoi:r.tongTru); const dt = grp==='old'?r.dtCu:(grp==='new'?r.dtMoi:r.tongDT); return tr ? +(dt/tr/1e3).toFixed(1) : 0; }), borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, tension: .25, yAxisID: 'y1' }
+              ]
         },
         options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, position: 'left', title: { display: true, text: 'Tr VNĐ' } }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Nghìn đ/trụ' } } } }
+      });
+
+      makeChart('chOvKwh', {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'kWh phiên thanh toán tiền', data: chartRows.map(r => (energyByDay[r.d] || {}).cash || 0), backgroundColor: '#059669', stack: 'kwh' },
+            { label: 'kWh thuộc phiên có voucher', data: chartRows.map(r => (energyByDay[r.d] || {}).voucher || 0), backgroundColor: '#7c3aed', stack: 'kwh' },
+            { label: 'kWh miễn phí (0đ có điện)', data: chartRows.map(r => (energyByDay[r.d] || {}).free || 0), backgroundColor: '#f59e0b', stack: 'kwh' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, title: { display: true, text: 'kWh' } } } }
       });
 
       makeChart('chOvEff', {
@@ -1305,18 +1568,6 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
           datasets: [
             { label: 'Phiên/trụ/ngày', data: chartRows.map(r => { const tr = grp==='old'?r.truCu:(grp==='new'?r.truMoi:r.tongTru); const ph = grp==='old'?r.phienCu:(grp==='new'?r.phienMoi:r.tongPhien); return tr ? +(ph/tr).toFixed(2) : 0; }), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.1)', fill: true, tension: .25 },
             { label: 'Giờ/trụ/ngày', data: chartRows.map(r => { const tr = grp==='old'?r.truCu:(grp==='new'?r.truMoi:r.tongTru); const gi = grp==='old'?r.gioCu:(grp==='new'?r.gioMoi:(r.gioCu+r.gioMoi)); return tr ? +(gi/tr).toFixed(2) : 0; }), borderColor: '#d97706', backgroundColor: 'transparent', tension: .25 }
-          ]
-        },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
-      });
-
-      makeChart('chOvOldNew', {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            { label: 'Trụ cũ (>=30ng) — Nghìn đ/trụ/ng', data: chartRows.map(r => r.truCu ? +(r.dtCu/r.truCu/1e3).toFixed(1) : 0), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,.08)', fill: true, tension: .25 },
-            { label: 'Trụ mới (<30ng) — Nghìn đ/trụ/ng', data: chartRows.map(r => r.truMoi ? +(r.dtMoi/r.truMoi/1e3).toFixed(1) : 0), borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,.08)', fill: true, tension: .25 }
           ]
         },
         options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
@@ -1476,15 +1727,16 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
 
     function renderOvMonthlyTable() {
       if (!FAST) return;
-      const allDaily = FAST.daily || [], grp = getVal('ovGroup'), tbody = document.getElementById('tbOvMonth'), subNote = document.getElementById('ovMonthSubNote');
+      const allDaily = (FAST.daily || []).filter(r => !FAST.todayIso || r.d < FAST.todayIso), grp = getVal('ovGroup'), tbody = document.getElementById('tbOvMonth'), subNote = document.getElementById('ovMonthSubNote');
       if (!tbody) return;
-      if (!allDaily.length) { tbody.innerHTML = '<tr><td colspan="11" class="empty">Không có dữ liệu</td></tr>'; return; }
+      if (!allDaily.length) { tbody.innerHTML = '<tr><td colspan="15" class="empty">Không có dữ liệu</td></tr>'; return; }
 
       const cutoffDay = parseInt(allDaily[allDaily.length - 1].d.slice(8, 10), 10) || 31;
       const ddStr = String(cutoffDay).padStart(2, '0');
       const grpLabel = grp==='old'?' • Trụ cũ':(grp==='new'?' • Trụ mới':'');
       if (subNote) subNote.textContent = OV_SAME_PERIOD ? `So sánh cùng hệ quy chiếu: Từ ngày 01 đến ngày ${ddStr} mỗi tháng${grpLabel} • Bình quân gia quyền theo trụ-ngày` : `Hiển thị toàn bộ dữ liệu lũy kế từng tháng${grpLabel} • Bình quân gia quyền theo trụ-ngày`;
 
+      const energy = getOverviewEnergyStats_(DETAIL && DETAIL.minDate || FAST.minDate, allDaily[allDaily.length - 1].d, grp, true, OV_SAME_PERIOD ? cutoffDay : null);
       const byM = {};
       allDaily.forEach(r => {
         if (OV_SAME_PERIOD && parseInt(r.d.slice(8, 10), 10) > cutoffDay) return;
@@ -1502,7 +1754,10 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
 
       const list = Object.values(byM).sort((a, b) => a.key.localeCompare(b.key)).map(x => ({
         ...x, avgTru: x.days ? x.tru / x.days : 0, tyLeHD: x.truAll ? (x.truHD / x.truAll) * 100 : 0,
-        dtTruNgay: x.tru ? x.dt / x.tru : 0, phienTruNgay: x.tru ? x.ph / x.tru : 0, gioTruNgay: x.tru ? x.gio / x.tru : 0
+        dtTruNgay: x.tru ? x.dt / x.tru : 0, phienTruNgay: x.tru ? x.ph / x.tru : 0, gioTruNgay: x.tru ? x.gio / x.tru : 0,
+        cashKwh: energy ? ((energy.byMonth[x.key] || {}).cash || 0) : 0,
+        voucherKwh: energy ? ((energy.byMonth[x.key] || {}).voucher || 0) : 0,
+        freeKwh: energy ? ((energy.byMonth[x.key] || {}).free || 0) : 0
       }));
 
       let html = list.map(x => `
@@ -1512,6 +1767,8 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
           <td class="num"><strong>${fmtMoney(x.dt)}</strong></td><td class="num">${fmtMoney(x.dtTruNgay)}</td>
           <td class="num">${fmtInt(x.ph)}</td><td class="num">${fmtDec(x.phienTruNgay,2)}</td>
           <td class="num">${fmtDec(x.gio,1)}</td><td class="num">${fmtDec(x.gioTruNgay,2)}</td><td class="num">+${fmtInt(x.kh)}</td>
+          <td class="num">${fmtDec(x.cashKwh + x.voucherKwh + x.freeKwh,1)}</td><td class="num">${fmtDec(x.cashKwh,1)}</td>
+          <td class="num">${fmtDec(x.voucherKwh,1)}</td><td class="num">${fmtDec(x.freeKwh,1)}</td>
         </tr>
       `).join('');
 
@@ -1526,9 +1783,11 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
           <td class="num">${pb(curr.dt,prev.dt)}</td><td class="num">${pb(curr.dtTruNgay,prev.dtTruNgay)}</td>
           <td class="num">${pb(curr.ph,prev.ph)}</td><td class="num">${pb(curr.phienTruNgay,prev.phienTruNgay)}</td>
           <td class="num">${pb(curr.gio,prev.gio)}</td><td class="num">${pb(curr.gioTruNgay,prev.gioTruNgay)}</td><td class="num">${pb(curr.kh,prev.kh)}</td>
+          <td class="num">${pb(curr.cashKwh+curr.voucherKwh+curr.freeKwh,prev.cashKwh+prev.voucherKwh+prev.freeKwh)}</td>
+          <td class="num">${pb(curr.cashKwh,prev.cashKwh)}</td><td class="num">${pb(curr.voucherKwh,prev.voucherKwh)}</td><td class="num">${pb(curr.freeKwh,prev.freeKwh)}</td>
         </tr>`;
       }
-      tbody.innerHTML = html || '<tr><td colspan="11" class="empty">Không có dữ liệu</td></tr>';
+      tbody.innerHTML = html || '<tr><td colspan="15" class="empty">Không có dữ liệu</td></tr>';
     }
     /* === HẾT PHẦN 2/4 — DÁN PHẦN 3/4 NGAY DƯỚI ĐÂY === *//* ==================== TAB 2: TRẠM SẠC & GĐKV ==================== */
     function inferStationModel_(ten) {
@@ -1602,7 +1861,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
     }
 
     function resetStationFilters() {
-      const maxD = (DETAIL&&DETAIL.maxDate)||(FAST&&FAST.maxDate)||'', minD = (DETAIL&&DETAIL.minDate)||(FAST&&FAST.minDate)||'';
+      const maxD = (FAST&&FAST.maxDate)||(DETAIL&&DETAIL.maxDate)||'', minD = (FAST&&FAST.minDate)||(DETAIL&&DETAIL.minDate)||'';
       const mtdStart = maxD ? (maxD.slice(0, 7) + '-01') : minD;
       setInputVal('stFrom', mtdStart >= minD ? mtdStart : minD);
       setInputVal('stTo', maxD);
@@ -1621,15 +1880,24 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
     function jumpToStationErrors(ma) { const f = getVal('stFrom'), t = getVal('stTo'); if (f) setInputVal('erFrom', f); if (t) setInputVal('erTo', t); setInputVal('erGdkv', ''); setInputVal('erTinh', ''); setInputVal('erTram', ma || ''); switchMainTab('errors'); }
 
     function computeStationAnalytics_(from, to) {
-      const refIso = DETAIL.maxDate || FAST.maxDate || to;
+      const dataMax = DETAIL.maxDate || FAST.maxDate || to;
+      const refIso = to && dataMax && to < dataMax ? to : dataMax;
       const d7Start = shiftIsoDays_(refIso, -6);
       const windowDays = diffDaysInclusive_(from, to);
       const pr = getSamePeriodPrevRange_(from, to);
 
-      const agg = {}, prevAgg = {}, lastHuyAll = {}, huy7Map = {};
+      const agg = {}, prevAgg = {}, lastHuyAll = {}, huy7Map = {}, sessionStationInfo = {};
+      const failureIndex = getFailureIncidentIndex_();
       DETAIL.sessions.forEach(s => {
         const d = s[0], ma = DETAIL.dicts.tram[s[3]], cat = s[16], kh = DETAIL.dicts.kh[s[7]] || '';
-        if (cat === 1) {
+        const incident = failureIndex.bySession.get(s);
+        if (ma && !sessionStationInfo[ma]) {
+          sessionStationInfo[ma] = {
+            ten: DETAIL.dicts.tenTram[s[4]] || ma,
+            tinh64: DETAIL.dicts.tinh64 ? (DETAIL.dicts.tinh64[s[18]] || 'Chưa xác định') : 'Chưa xác định'
+          };
+        }
+        if (incident && incident.primarySession === s && incident.category === 1 && d <= refIso) {
           if (!lastHuyAll[ma] || d > lastHuyAll[ma]) lastHuyAll[ma] = d;
           if (d >= d7Start && d <= refIso) huy7Map[ma] = (huy7Map[ma] || 0) + 1;
         }
@@ -1643,12 +1911,27 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
           a.valid++; a.rev += s[14]; a.hrs += s[15]; a.kwh += s[13]; a.activeDays.add(d);
           if (kh) { a.khRev[kh] = (a.khRev[kh] || 0) + s[14]; a.khCnt[kh] = (a.khCnt[kh] || 0) + 1; }
         } else if (cat === 4) { a.zeroOk++; a.activeDays.add(d); }
-        else if (cat === 1) a.huy++;
-        else if (cat === 2) a.zeroErr++;
-        else if (cat === 3) a.treo++;
+        else if (incident && incident.primarySession === s) {
+          if (incident.category === 1) a.huy++;
+          else if (incident.category === 2) a.zeroErr++;
+          else if (incident.category === 3) a.treo++;
+        }
       });
 
-      const list = (FAST.stations || []).map(st => {
+      const knownStations = FAST.stations || [];
+      const knownCodes = new Set(knownStations.map(st => st.ma));
+      const extraStations = Object.keys(agg).filter(ma => ma && !knownCodes.has(ma)).map(ma => {
+        const info = sessionStationInfo[ma] || {};
+        const ten = info.ten || ma;
+        const tinh64 = info.tinh64 || 'Chưa xác định';
+        return {
+          ma, ten, tru: 1, gdkv: 'Chưa phân bổ', mien: 'Khác',
+          tinh: tinh64, tinh64, ngayOn: '', diemTD: 0,
+          nhomTD: 'Chưa phân nhóm', tuoi: 'Chưa rõ',
+          model: inferStationModel_(ten)
+        };
+      });
+      const list = knownStations.concat(extraStations).map(st => {
         const a = agg[st.ma] || { valid: 0, rev: 0, hrs: 0, kwh: 0, huy: 0, zeroErr: 0, treo: 0, zeroOk: 0, khRev: {}, khCnt: {}, activeDays: new Set() };
         let opDays = windowDays;
         if (st.ngayOn && from && to && st.ngayOn > from && st.ngayOn <= to) opDays = diffDaysInclusive_(st.ngayOn, to);
@@ -1656,7 +1939,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         const top3Rev = Object.values(a.khRev).sort((x, y) => y - x).slice(0, 3).reduce((s, v) => s + v, 0);
         const prevRev = prevAgg[st.ma] || 0;
         const revGrowth = prevRev > 0 ? ((a.rev - prevRev) / prevRev) * 100 : (a.rev > 0 ? 100 : -1);
-        const denomHuy = a.valid + a.huy;
+        const denomHuy = a.valid + a.zeroOk + a.huy;
         return {
           ...st, opDays, truDays,
           valid: a.valid, rev: a.rev, prevRev, revGrowth, hrs: a.hrs, kwh: a.kwh,
@@ -1679,12 +1962,12 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       }).sort((a, b) => (b.rev - a.rev) || (b.valid - a.valid));
 
       const netTruDays = list.reduce((s, x) => s + x.truDays, 0), netRev = list.reduce((s, x) => s + x.rev, 0);
-      const netValid = list.reduce((s, x) => s + x.valid, 0), netHrs = list.reduce((s, x) => s + x.hrs, 0), netHuy = list.reduce((s, x) => s + x.huy, 0);
+      const netValid = list.reduce((s, x) => s + x.valid, 0), netZeroOk = list.reduce((s, x) => s + x.zeroOk, 0), netHrs = list.reduce((s, x) => s + x.hrs, 0), netHuy = list.reduce((s, x) => s + x.huy, 0);
       const netBench = {
         dtTruNgay: netTruDays ? netRev / netTruDays : 0,
         phienTruNgay: netTruDays ? netValid / netTruDays : 0,
         gioTruNgay: netTruDays ? netHrs / netTruDays : 0,
-        huyRate: (netValid + netHuy) ? (netHuy / (netValid + netHuy)) * 100 : 0
+        huyRate: (netValid + netZeroOk + netHuy) ? (netHuy / (netValid + netZeroOk + netHuy)) * 100 : 0
       };
 
       list.forEach((st, i) => {
@@ -1736,9 +2019,9 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
 
       const allowedSet = new Set(list.map(x => x.ma));
       const totTru = list.reduce((s,x)=>s+x.tru,0), totTruDays = list.reduce((s,x)=>s+x.truDays,0), totRev = list.reduce((s,x)=>s+x.rev,0), totPrevRev = list.reduce((s,x)=>s+x.prevRev,0);
-      const totValid = list.reduce((s,x)=>s+x.valid,0), totHrs = list.reduce((s,x)=>s+x.hrs,0), totKwh = list.reduce((s,x)=>s+x.kwh,0), totHuy = list.reduce((s,x)=>s+x.huy,0);
+      const totValid = list.reduce((s,x)=>s+x.valid,0), totZeroOk = list.reduce((s,x)=>s+x.zeroOk,0), totHrs = list.reduce((s,x)=>s+x.hrs,0), totKwh = list.reduce((s,x)=>s+x.kwh,0), totHuy = list.reduce((s,x)=>s+x.huy,0);
       const activeCnt = list.filter(x => x.rev > 0).length, avgTD = list.length ? list.reduce((s,x)=>s+x.diemTD,0)/list.length : 0;
-      const grpHuyRate = (totValid + totHuy) ? (totHuy / (totValid + totHuy)) * 100 : 0;
+      const grpHuyRate = (totValid + totZeroOk + totHuy) ? (totHuy / (totValid + totZeroOk + totHuy)) * 100 : 0;
       const hotCnt = list.filter(x => x.health.code === 'hot').length;
       const highDepCnt = list.filter(x => x.rev > 0 && x.top3Share >= 60).length;
 
@@ -1747,7 +2030,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         <div class="kpi-card blue"><div class="kpi-label">Doanh thu &amp; DT/trụ/ngày</div><div class="kpi-val">${fmtMoney(totRev)}</div><div class="kpi-sub">DT/trụ/ng: <strong>${fmtMoney(totTruDays?totRev/totTruDays:0)}</strong> • TB mạng: <strong>${fmtMoney(netBench.dtTruNgay)}</strong></div>${pr&&totPrevRev>0?fmtDeltaTag_(totRev,totPrevRev,pr.label):''}</div>
         <div class="kpi-card purple"><div class="kpi-label">Phiên hợp lệ &amp; Tần suất</div><div class="kpi-val">${fmtInt(totValid)} <span style="font-size:13px;font-weight:600;color:#64748b">phiên</span></div><div class="kpi-sub"><strong>${fmtDec(totTruDays?totValid/totTruDays:0,2)}</strong> phiên/trụ/ng • <strong>${fmtDec(totTruDays?totHrs/totTruDays:0,2)}</strong> h/trụ/ng</div></div>
         <div class="kpi-card amber"><div class="kpi-label">Sản lượng &amp; Công suất nạp TB</div><div class="kpi-val">${fmtDec(totKwh,0)} <span style="font-size:13px;font-weight:600;color:#64748b">kWh</span></div><div class="kpi-sub">Công suất thực tế: <strong>${fmtDec(totHrs?totKwh/totHrs:0,1)} kW</strong> • DT/phiên: <strong>${fmtMoney(totValid?totRev/totValid:0)}</strong></div></div>
-        <div class="kpi-card ${grpHuyRate>=25?'red':''}"><div class="kpi-label">Tỷ lệ Hủy &amp; Trạm đang nóng</div><div class="kpi-val">${fmtDec(grpHuyRate,1)}% <span style="font-size:13px;font-weight:600;color:#64748b">(${fmtInt(totHuy)} hủy)</span></div><div class="kpi-sub">🔴 Trạm đang nóng lỗi (&le;3ng): <strong>${hotCnt}</strong> • TĐKD TB: <strong>${fmtDec(avgTD,0)}%</strong></div></div>
+        <div class="kpi-card ${grpHuyRate>=25?'red':''}"><div class="kpi-label">Tỷ lệ lượt hủy (đã gom) &amp; Trạm đang nóng</div><div class="kpi-val">${fmtDec(grpHuyRate,1)}% <span style="font-size:13px;font-weight:600;color:#64748b">(${fmtInt(totHuy)} lượt)</span></div><div class="kpi-sub">🔴 Trạm đang nóng lỗi (&le;3ng): <strong>${hotCnt}</strong> • TĐKD TB: <strong>${fmtDec(avgTD,0)}%</strong></div></div>
       `;
 
       const top12 = [...list].sort((a,b) => ST_TOP_METRIC==='unit'?(b.dtTruNgay-a.dtTruNgay):(b.rev-a.rev)).slice(0, 12);
@@ -1759,10 +2042,10 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
 
       const byG = {};
       list.forEach(x => {
-        if (!byG[x.gdkv]) byG[x.gdkv] = { gdkv: x.gdkv, stCnt: 0, activeSt: 0, tru: 0, truDays: 0, sumTD: 0, valid: 0, hrs: 0, kwh: 0, rev: 0, huy: 0 };
-        const g = byG[x.gdkv]; g.stCnt++; if (x.rev > 0) g.activeSt++; g.tru += x.tru; g.truDays += x.truDays; g.sumTD += x.diemTD; g.valid += x.valid; g.hrs += x.hrs; g.kwh += x.kwh; g.rev += x.rev; g.huy += x.huy;
+        if (!byG[x.gdkv]) byG[x.gdkv] = { gdkv: x.gdkv, stCnt: 0, activeSt: 0, tru: 0, truDays: 0, sumTD: 0, valid: 0, zeroOk: 0, hrs: 0, kwh: 0, rev: 0, huy: 0 };
+        const g = byG[x.gdkv]; g.stCnt++; if (x.rev > 0) g.activeSt++; g.tru += x.tru; g.truDays += x.truDays; g.sumTD += x.diemTD; g.valid += x.valid; g.zeroOk += x.zeroOk; g.hrs += x.hrs; g.kwh += x.kwh; g.rev += x.rev; g.huy += x.huy;
       });
-      const gList = Object.values(byG).map(g => ({ ...g, dtTruNgay: g.truDays?g.rev/g.truDays:0, phienTruNgay: g.truDays?g.valid/g.truDays:0, gioTruNgay: g.truDays?g.hrs/g.truDays:0, huyRate: (g.valid+g.huy)?(g.huy/(g.valid+g.huy))*100:0, avgTD: g.stCnt?g.sumTD/g.stCnt:0 }))
+      const gList = Object.values(byG).map(g => ({ ...g, dtTruNgay: g.truDays?g.rev/g.truDays:0, phienTruNgay: g.truDays?g.valid/g.truDays:0, gioTruNgay: g.truDays?g.hrs/g.truDays:0, huyRate: (g.valid+g.zeroOk+g.huy)?(g.huy/(g.valid+g.zeroOk+g.huy))*100:0, avgTD: g.stCnt?g.sumTD/g.stCnt:0 }))
         .sort((a,b) => ST_GDKV_METRIC==='unit'?(b.dtTruNgay-a.dtTruNgay):(b.rev-a.rev));
 
       const gTop = gList.slice(0, 12);
@@ -1846,15 +2129,18 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       const stSessions = allStSessions.filter(s => (!from || s[0] >= from) && (!to || s[0] <= to));
 
       const byDay = {}, byHour = Array.from({ length: 24 }, (_, h) => ({ h, cnt: 0, rev: 0, kwh: 0 }));
-      const byBrand = {}, byGun = {}, byCust = {}, errLogs = [], rcCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      const byBrand = {}, byVehicle = {}, byVehicleByPole = {}, byGun = {}, byCust = {}, errLogs = [], rcCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
       let nHuy = 0, nZeroErr = 0, nTreo = 0, nZeroOk = 0, zeroOkKwh = 0;
+      const failureIndex = getFailureIncidentIndex_();
 
       stSessions.forEach(s => {
-        const d = s[0], h = Math.max(0, Math.min(23, Number(s[1]) || 0));
+        const d = s[0], h = getSessionHour_(s);
         const tru = DETAIL.dicts.tru[s[5]] || 'Chưa rõ trụ', sung = DETAIL.dicts.sung[s[6]] || 'Súng A';
         const kh = DETAIL.dicts.kh[s[7]] || 'Không rõ', tenKH = DETAIL.dicts.tenKH[s[8]] || '-', bienSo = DETAIL.dicts.bienSo[s[9]] || '-';
         const hang = DETAIL.dicts.hang[s[10]] || 'Khác/Chưa rõ', dong = DETAIL.dicts.dong[s[11]] || '';
-        const kwh = s[13], rev = s[14], hrs = s[15], cat = s[16], rc = s[17];
+        const model = dong || 'Chưa rõ dòng xe';
+        const kwh = s[13], rev = s[14], hrs = s[15], cat = s[16];
+        const incident = failureIndex.bySession.get(s);
 
         if (!byDay[d]) byDay[d] = { d, dow: Number(s[2]), valid: 0, hrs: 0, kwh: 0, rev: 0, huy: 0, zeroErr: 0, treo: 0, zeroOk: 0 };
         const gk = `${tru}||${sung}`;
@@ -1867,17 +2153,43 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
 
         if (cat === 0) {
           byDay[d].valid++; byDay[d].hrs += hrs; byDay[d].kwh += kwh; byDay[d].rev += rev;
-          byHour[h].cnt++; byHour[h].rev += rev; byHour[h].kwh += kwh;
+          if (h >= 0) { byHour[h].cnt++; byHour[h].rev += rev; byHour[h].kwh += kwh; }
           byBrand[hang] = (byBrand[hang] || 0) + rev;
           byGun[gk].valid++; byGun[gk].hrs += hrs; byGun[gk].kwh += kwh; byGun[gk].rev += rev;
           cObj.valid++; cObj.kwh += kwh; cObj.rev += rev;
+          if (!byVehicle[model]) byVehicle[model] = { model, cnt: 0, rev: 0, revByHour: Array(24).fill(0), cntByHour: Array(24).fill(0) };
+          byVehicle[model].cnt++; byVehicle[model].rev += rev;
+          if (h >= 0) { byVehicle[model].revByHour[h] += rev; byVehicle[model].cntByHour[h]++; }
+
+          const poleModelKey = `${tru}||${model}`;
+          if (!byVehicleByPole[poleModelKey]) {
+            byVehicleByPole[poleModelKey] = {
+              tru, model, cnt: 0, rev: 0,
+              revByHour: Array(24).fill(0), cntByHour: Array(24).fill(0),
+              lastKey: '', lastDate: '', lastTime: ''
+            };
+          }
+          const poleModel = byVehicleByPole[poleModelKey];
+          poleModel.cnt++; poleModel.rev += rev;
+          if (h >= 0) { poleModel.revByHour[h] += rev; poleModel.cntByHour[h]++; }
+          const startTime = s[20] || (h >= 0 ? `${String(h).padStart(2, '0')}:00` : '');
+          const lastKey = `${d}T${startTime}`;
+          if (lastKey > poleModel.lastKey) {
+            poleModel.lastKey = lastKey;
+            poleModel.lastDate = d;
+            poleModel.lastTime = startTime;
+          }
         } else if (cat === 4) { nZeroOk++; zeroOkKwh += kwh; byDay[d].zeroOk++; byGun[gk].zeroOk++; }
-        else if (cat === 1 || cat === 2 || cat === 3) {
-          if (cat === 1) { nHuy++; byDay[d].huy++; byGun[gk].huy++; cObj.huy++; if (!byGun[gk].lastHuy || d > byGun[gk].lastHuy) byGun[gk].lastHuy = d; if (!cObj.lastHuy || d > cObj.lastHuy) cObj.lastHuy = d; }
-          else if (cat === 2) { nZeroErr++; byDay[d].zeroErr++; byGun[gk].zeroErr++; }
-          else { nTreo++; byDay[d].treo++; }
-          if (cat === 1) { byGun[gk].rcs[rc] = (byGun[gk].rcs[rc] || 0) + 1; if (rcCounts[rc] !== undefined) rcCounts[rc]++; }
-          errLogs.push({ d, h, tru, sung, kh, tenKH, bienSo, cat, rc });
+        else if (incident && incident.primarySession === s) {
+          const failureCategory = incident.category, rc = incident.reasonCode;
+          if (failureCategory === 1) { nHuy++; byDay[d].huy++; byGun[gk].huy++; cObj.huy++; if (!byGun[gk].lastHuy || d > byGun[gk].lastHuy) byGun[gk].lastHuy = d; if (!cObj.lastHuy || d > cObj.lastHuy) cObj.lastHuy = d; }
+          else if (failureCategory === 2) { nZeroErr++; byDay[d].zeroErr++; byGun[gk].zeroErr++; }
+          else if (failureCategory === 3) { nTreo++; byDay[d].treo++; }
+          if (failureCategory === 1) {
+            byGun[gk].rcs[rc] = (byGun[gk].rcs[rc] || 0) + 1;
+            if (rcCounts[rc] !== undefined) rcCounts[rc]++;
+          }
+          errLogs.push({ d, h, tru, sung, kh, tenKH, bienSo, cat: failureCategory, rc });
         }
       });
 
@@ -1935,7 +2247,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         <div class="kpi-card purple"><div class="kpi-label">Tần suất &amp; Ngày hoạt động</div><div class="kpi-val">${fmtDec(st.phienTruNgay,2)} <span style="font-size:12.5px;font-weight:600;color:#64748b">phiên/trụ/ng</span></div><div class="kpi-sub"><strong>${fmtDec(st.gioTruNgay,2)}</strong> h/trụ/ng • Tổng <strong>${fmtInt(st.valid)}</strong> phiên</div></div>
         <div class="kpi-card"><div class="kpi-label">Sản lượng &amp; kW thực tế</div><div class="kpi-val">${fmtDec(st.kwh,0)} <span style="font-size:13px;font-weight:600;color:#64748b">kWh</span></div><div class="kpi-sub">Nạp TB: <strong>${fmtDec(st.actualKw,1)} kW</strong> • DT/phiên: <strong>${fmtMoney(st.dtPhien)}</strong></div></div>
         <div class="kpi-card amber"><div class="kpi-label">Tệp khách &amp; Phụ thuộc</div><div class="kpi-val">${fmtInt(st.khCount)} <span style="font-size:13px;font-weight:600;color:#64748b">KH</span></div><div class="kpi-sub">Quay lại: <strong>${fmtDec(retRate,0)}%</strong> • Top 3 KH chiếm: <strong>${fmtDec(st.top3Share,0)}%</strong></div></div>
-        <div class="kpi-card red"><div class="kpi-label">Tỷ lệ Hủy &amp; Lần hủy cuối</div><div class="kpi-val">${fmtDec(st.huyRate,1)}% <span style="font-size:12.5px;font-weight:600;color:#dc2626">(${fmtInt(nHuy)} hủy)</span></div><div class="kpi-sub">Cuối: <strong>${st.lastHuyDate?fmtFullDate(st.lastHuyDate):'Chưa có'}</strong> • 7 ngày qua: <strong>${st.huy7d}</strong></div></div>
+        <div class="kpi-card red"><div class="kpi-label">Tỷ lệ lượt hủy (đã gom) &amp; Lần hủy cuối</div><div class="kpi-val">${fmtDec(st.huyRate,1)}% <span style="font-size:12.5px;font-weight:600;color:#dc2626">(${fmtInt(nHuy)} lượt)</span></div><div class="kpi-sub">Cuối: <strong>${st.lastHuyDate?fmtFullDate(st.lastHuyDate):'Chưa có'}</strong> • 7 ngày qua: <strong>${st.huy7d} lượt</strong></div></div>
       `;
 
       makeChart('chSt1Daily', {
@@ -1955,7 +2267,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
             { type: 'bar', label: 'Đã hủy', data: fullDayList.map(x=>x.huy), backgroundColor: '#ef4444', stack: 'er', yAxisID: 'y' },
             { type: 'bar', label: '0kWh-0đ', data: fullDayList.map(x=>x.zeroErr), backgroundColor: '#f59e0b', stack: 'er', yAxisID: 'y' },
             { type: 'bar', label: 'Treo 0kWh', data: fullDayList.map(x=>x.treo), backgroundColor: '#94a3b8', stack: 'er', yAxisID: 'y' },
-            { type: 'line', label: '% Hủy', data: fullDayList.map(x => (x.valid+x.huy) ? +(x.huy/(x.valid+x.huy)*100).toFixed(1) : 0), borderColor: '#0f172a', backgroundColor: '#0f172a', borderWidth: 2, tension: .25, yAxisID: 'y1' }
+            { type: 'line', label: '% Lượt hủy (gom)', data: fullDayList.map(x => (x.valid+x.zeroOk+x.huy) ? +(x.huy/(x.valid+x.zeroOk+x.huy)*100).toFixed(1) : 0), borderColor: '#0f172a', backgroundColor: '#0f172a', borderWidth: 2, tension: .25, yAxisID: 'y1' }
           ]
         },
         options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, position: 'left', title: { display: true, text: 'Số phiên' } }, y1: { beginAtZero: true, max: 100, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '% Hủy' } } } }
@@ -1993,6 +2305,54 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
       });
 
+      const vehicleList = Object.values(byVehicle).sort((a,b) => b.rev - a.rev);
+      const vehiclePalette = ['#059669', '#2563eb', '#f59e0b', '#7c3aed', '#ef4444', '#0891b2'];
+      const vehicleDatasets = vehicleList.slice(0, 6).map((v, i) => ({
+        label: v.model,
+        data: v.revByHour.map(x => +(x / 1e3).toFixed(1)),
+        backgroundColor: vehiclePalette[i],
+        stack: 'vehicle-rev'
+      }));
+      if (vehicleList.length > 6) {
+        const otherByHour = Array(24).fill(0);
+        vehicleList.slice(6).forEach(v => v.revByHour.forEach((value, hour) => { otherByHour[hour] += value; }));
+        vehicleDatasets.push({
+          label: 'Các dòng xe khác',
+          data: otherByHour.map(x => +(x / 1e3).toFixed(1)),
+          backgroundColor: '#94a3b8',
+          stack: 'vehicle-rev'
+        });
+      }
+      makeChart('chSt1VehicleHour', {
+        type: 'bar',
+        data: { labels: Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}h`), datasets: vehicleDatasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10.5 } } } },
+          scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Nghìn đồng' } }
+          }
+        }
+      });
+
+      const poleVehicleRows = Object.values(byVehicleByPole).sort((a,b) => a.tru.localeCompare(b.tru) || b.rev - a.rev || a.model.localeCompare(b.model));
+      const peakHour = values => values.reduce((best, value, hour, arr) => value > arr[best] ? hour : best, 0);
+      document.getElementById('st1VehicleTable').innerHTML = `
+        <table>
+          <thead><tr><th>Trụ sạc</th><th>Dòng xe</th><th class="num">Phiên</th><th class="num">Doanh thu</th><th>Giờ đông phiên</th><th>Giờ DT cao</th><th>Lần sạc gần nhất</th></tr></thead>
+          <tbody>${poleVehicleRows.map(v => `
+            <tr>
+              <td class="nowrap"><strong>${esc(v.tru)}</strong></td>
+              <td>${esc(v.model)}</td>
+              <td class="num">${fmtInt(v.cnt)}</td>
+              <td class="num"><strong>${fmtMoney(v.rev)}</strong></td>
+              <td class="nowrap">${String(peakHour(v.cntByHour)).padStart(2, '0')}h (${fmtInt(Math.max(...v.cntByHour))} phiên)</td>
+              <td class="nowrap">${String(peakHour(v.revByHour)).padStart(2, '0')}h</td>
+              <td class="nowrap">${esc(fmtFullDate(v.lastDate))} ${esc(v.lastTime)}</td>
+            </tr>`).join('') || '<tr><td colspan="7" class="empty">Không có phiên hợp lệ trong kỳ đã chọn</td></tr>'}</tbody>
+        </table>`;
+
       const bList = Object.entries(byBrand).sort((a,b) => b[1] - a[1]);
       makeChart('chSt1Brand', {
         type: 'doughnut',
@@ -2007,9 +2367,9 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         const gunList = Object.values(byGun).sort((a,b) => a.tru.localeCompare(b.tru) || a.sung.localeCompare(b.sung));
         const byPillar = {};
         gunList.forEach(g => {
-          if (!byPillar[g.tru]) byPillar[g.tru] = { tru: g.tru, guns: 0, valid: 0, hrs: 0, kwh: 0, rev: 0, huy: 0, lastHuy: '' };
+          if (!byPillar[g.tru]) byPillar[g.tru] = { tru: g.tru, guns: 0, valid: 0, zeroOk: 0, hrs: 0, kwh: 0, rev: 0, huy: 0, lastHuy: '' };
           const p = byPillar[g.tru];
-          p.guns++; p.valid += g.valid; p.hrs += g.hrs; p.kwh += g.kwh; p.rev += g.rev; p.huy += g.huy;
+          p.guns++; p.valid += g.valid; p.zeroOk += g.zeroOk; p.hrs += g.hrs; p.kwh += g.kwh; p.rev += g.rev; p.huy += g.huy;
           if (g.lastHuy && (!p.lastHuy || g.lastHuy > p.lastHuy)) p.lastHuy = g.lastHuy;
         });
         const pillarList = Object.values(byPillar).sort((a,b) => (b.rev - a.rev) || a.tru.localeCompare(b.tru));
@@ -2018,17 +2378,17 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         subNote.textContent = `Cảnh báo đỏ nếu trụ DC có công suất nạp thực tế < 20 kW`;
 
         const pillarHtml = `<h3 style="font-size:12.5px;margin-bottom:8px;color:var(--navy);">1. Tổng hợp theo từng Trụ sạc</h3>
-          <table style="margin-bottom:16px;"><thead><tr><th class="ctr">#</th><th>Tên trụ sạc</th><th class="ctr">Số súng</th><th class="num">Phiên HL</th><th class="num">kWh</th><th class="num">kW thực tế</th><th class="num">Doanh thu</th><th class="num">% DT trạm</th><th class="num">Hủy</th><th class="num">% Hủy</th><th>Hủy cuối</th></tr></thead><tbody>${pillarList.map((p,i)=>{ const er=(p.valid+p.huy)?p.huy/(p.valid+p.huy)*100:0; const kw=p.hrs>0?p.kwh/p.hrs:0; const isDc=!p.tru.toUpperCase().includes('AC'); const slow=isDc&&kw>0&&kw<20; const hm=getHealthMeta_(p.lastHuy,refIso); return `<tr><td class="ctr">${i+1}</td><td><strong>${esc(p.tru)}</strong></td><td class="ctr">${p.guns}</td><td class="num"><strong>${fmtInt(p.valid)}</strong></td><td class="num">${fmtDec(p.kwh,1)}</td><td class="num">${kw>0?`<span class="badge ${slow?'b-red':'b-blue'}">${fmtDec(kw,1)} kW</span>`:'-'}</td><td class="num"><strong>${fmtMoney(p.rev)}</strong></td><td class="num">${fmtDec(st.rev?p.rev/st.rev*100:0,1)}%</td><td class="num">${p.huy>0?`<strong style="color:#dc2626">${fmtInt(p.huy)}</strong>`:'0'}</td><td class="num"><span class="badge ${er>=30?'b-red':er>=18?'b-amber':'b-green'}">${fmtDec(er,1)}%</span></td><td class="nowrap">${p.lastHuy?`${fmtShortDate(p.lastHuy)} <span class="badge ${hm.badge}">${hm.days}ng</span>`:'-'}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">Chưa có dữ liệu</td></tr>'}</tbody></table>`;
+          <table style="margin-bottom:16px;"><thead><tr><th class="ctr">#</th><th>Tên trụ sạc</th><th class="ctr">Số súng</th><th class="num">Phiên HL</th><th class="num">kWh</th><th class="num">kW thực tế</th><th class="num">Doanh thu</th><th class="num">% DT trạm</th><th class="num">Lượt hủy (gom)</th><th class="num">% hủy (gom)</th><th>Hủy cuối</th></tr></thead><tbody>${pillarList.map((p,i)=>{ const er=(p.valid+p.zeroOk+p.huy)?p.huy/(p.valid+p.zeroOk+p.huy)*100:0; const kw=p.hrs>0?p.kwh/p.hrs:0; const isDc=!p.tru.toUpperCase().includes('AC'); const slow=isDc&&kw>0&&kw<20; const hm=getHealthMeta_(p.lastHuy,refIso); return `<tr><td class="ctr">${i+1}</td><td><strong>${esc(p.tru)}</strong></td><td class="ctr">${p.guns}</td><td class="num"><strong>${fmtInt(p.valid)}</strong></td><td class="num">${fmtDec(p.kwh,1)}</td><td class="num">${kw>0?`<span class="badge ${slow?'b-red':'b-blue'}">${fmtDec(kw,1)} kW</span>`:'-'}</td><td class="num"><strong>${fmtMoney(p.rev)}</strong></td><td class="num">${fmtDec(st.rev?p.rev/st.rev*100:0,1)}%</td><td class="num">${p.huy>0?`<strong style="color:#dc2626">${fmtInt(p.huy)}</strong>`:'0'}</td><td class="num"><span class="badge ${er>=30?'b-red':er>=18?'b-amber':'b-green'}">${fmtDec(er,1)}%</span></td><td class="nowrap">${p.lastHuy?`${fmtShortDate(p.lastHuy)} <span class="badge ${hm.badge}">${hm.days}ng</span>`:'-'}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">Chưa có dữ liệu</td></tr>'}</tbody></table>`;
 
         const gunHtml = `<h3 style="font-size:12.5px;margin-bottom:8px;color:var(--navy);">2. Chi tiết từng Đầu súng (Súng A / Súng B)</h3>
-          <table><thead><tr><th class="ctr">#</th><th>Tên trụ sạc</th><th>Súng</th><th class="num">Phiên HL</th><th class="num">kWh</th><th class="num">kW thực tế</th><th class="num">Doanh thu</th><th class="num">Hủy</th><th class="num">% Hủy</th><th>Hủy cuối</th><th>Nguyên nhân hủy chính</th></tr></thead><tbody>${gunList.map((g,i)=>{ const er=(g.valid+g.huy)?g.huy/(g.valid+g.huy)*100:0; const kw=g.hrs>0?g.kwh/g.hrs:0; const isDc=!g.tru.toUpperCase().includes('AC'); const slow=isDc&&kw>0&&kw<20; const hm=getHealthMeta_(g.lastHuy,refIso); return `<tr><td class="ctr">${i+1}</td><td><strong>${esc(g.tru)}</strong></td><td class="nowrap">${esc(g.sung)}</td><td class="num"><strong>${fmtInt(g.valid)}</strong></td><td class="num">${fmtDec(g.kwh,1)}</td><td class="num">${kw>0?`<span class="badge ${slow?'b-red':'b-blue'}">${fmtDec(kw,1)} kW</span>`:'-'}</td><td class="num"><strong>${fmtMoney(g.rev)}</strong></td><td class="num">${g.huy>0?`<strong style="color:#dc2626">${fmtInt(g.huy)}</strong>`:'0'}</td><td class="num"><span class="badge ${er>=30?'b-red':er>=18?'b-amber':'b-green'}">${fmtDec(er,1)}%</span></td><td class="nowrap">${g.lastHuy?`${fmtShortDate(g.lastHuy)} <span class="badge ${hm.badge}">${hm.days}ng</span>`:'-'}</td><td>${topRcBadge(g.rcs)}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">Chưa có dữ liệu</td></tr>'}</tbody></table>`;
+          <table><thead><tr><th class="ctr">#</th><th>Tên trụ sạc</th><th>Súng</th><th class="num">Phiên HL</th><th class="num">kWh</th><th class="num">kW thực tế</th><th class="num">Doanh thu</th><th class="num">Lượt hủy (gom)</th><th class="num">% hủy (gom)</th><th>Hủy cuối</th><th>Nguyên nhân hủy chính</th></tr></thead><tbody>${gunList.map((g,i)=>{ const er=(g.valid+g.zeroOk+g.huy)?g.huy/(g.valid+g.zeroOk+g.huy)*100:0; const kw=g.hrs>0?g.kwh/g.hrs:0; const isDc=!g.tru.toUpperCase().includes('AC'); const slow=isDc&&kw>0&&kw<20; const hm=getHealthMeta_(g.lastHuy,refIso); return `<tr><td class="ctr">${i+1}</td><td><strong>${esc(g.tru)}</strong></td><td class="nowrap">${esc(g.sung)}</td><td class="num"><strong>${fmtInt(g.valid)}</strong></td><td class="num">${fmtDec(g.kwh,1)}</td><td class="num">${kw>0?`<span class="badge ${slow?'b-red':'b-blue'}">${fmtDec(kw,1)} kW</span>`:'-'}</td><td class="num"><strong>${fmtMoney(g.rev)}</strong></td><td class="num">${g.huy>0?`<strong style="color:#dc2626">${fmtInt(g.huy)}</strong>`:'0'}</td><td class="num"><span class="badge ${er>=30?'b-red':er>=18?'b-amber':'b-green'}">${fmtDec(er,1)}%</span></td><td class="nowrap">${g.lastHuy?`${fmtShortDate(g.lastHuy)} <span class="badge ${hm.badge}">${hm.days}ng</span>`:'-'}</td><td>${topRcBadge(g.rcs)}</td></tr>`; }).join('') || '<tr><td colspan="11" class="empty">Chưa có dữ liệu</td></tr>'}</tbody></table>`;
 
         tblBox.innerHTML = pillarHtml + gunHtml;
       } else if (ACTIVE_ST1_SUB === 'days') {
         const dows = ['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'], revDays = [...fullDayList].reverse();
         subTitle.textContent = `Nhật ký kinh doanh & sự cố từng ngày tại ${st.ma}`;
         subNote.textContent = `${revDays.length} ngày (mới nhất trên cùng) • Bôi đỏ ${zeroDayCount} ngày 0 phiên`;
-        tblBox.innerHTML = `<table><thead><tr><th>Ngày</th><th>Thứ</th><th class="num">Phiên HL</th><th class="num">Giờ sạc</th><th class="num">kWh</th><th class="num">Doanh thu</th><th class="num">DT/trụ</th><th class="num">Đã hủy</th><th class="num">0đ-0kWh</th><th>Trạng thái</th></tr></thead><tbody>${revDays.map(d=>{ const z=d.valid===0&&d.zeroOk===0; return `<tr style="${z?'background:#fef2f2;':''}"><td class="nowrap"><strong>${esc(fmtFullDate(d.d))}</strong></td><td class="nowrap">${dows[d.dow]||'-'}</td><td class="num"><strong>${fmtInt(d.valid)}</strong></td><td class="num">${fmtDec(d.hrs,2)}</td><td class="num">${fmtDec(d.kwh,1)}</td><td class="num"><strong>${fmtMoney(d.rev)}</strong></td><td class="num">${fmtMoney(st.tru?d.rev/st.tru:0)}</td><td class="num">${d.huy>0?`<span class="badge b-red">${d.huy}</span>`:'0'}</td><td class="num">${d.zeroErr>0?`<span class="badge b-amber">${d.zeroErr}</span>`:'0'}</td><td class="nowrap">${z?'<span class="badge b-red">0 phiên</span>':'<span class="badge b-green">Hoạt động</span>'}</td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">Không có dữ liệu</td></tr>'}</tbody></table>`;
+        tblBox.innerHTML = `<table><thead><tr><th>Ngày</th><th>Thứ</th><th class="num">Phiên HL</th><th class="num">Giờ sạc</th><th class="num">kWh</th><th class="num">Doanh thu</th><th class="num">DT/trụ</th><th class="num">Lượt hủy (gom)</th><th class="num">Lượt 0đ-0kWh (gom)</th><th>Trạng thái</th></tr></thead><tbody>${revDays.map(d=>{ const z=d.valid===0&&d.zeroOk===0; return `<tr style="${z?'background:#fef2f2;':''}"><td class="nowrap"><strong>${esc(fmtFullDate(d.d))}</strong></td><td class="nowrap">${dows[d.dow]||'-'}</td><td class="num"><strong>${fmtInt(d.valid)}</strong></td><td class="num">${fmtDec(d.hrs,2)}</td><td class="num">${fmtDec(d.kwh,1)}</td><td class="num"><strong>${fmtMoney(d.rev)}</strong></td><td class="num">${fmtMoney(st.tru?d.rev/st.tru:0)}</td><td class="num">${d.huy>0?`<span class="badge b-red">${d.huy}</span>`:'0'}</td><td class="num">${d.zeroErr>0?`<span class="badge b-amber">${d.zeroErr}</span>`:'0'}</td><td class="nowrap">${z?'<span class="badge b-red">0 phiên</span>':'<span class="badge b-green">Hoạt động</span>'}</td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">Không có dữ liệu</td></tr>'}</tbody></table>`;
       } else if (ACTIVE_ST1_SUB === 'custs') {
         const custList = Object.values(byCust).filter(c=>c.valid>0||c.huy>0).sort((a,b)=>(b.rev-a.rev)||(b.valid-a.valid)), showC = custList.slice(0, 35);
         subTitle.textContent = `Top Khách hàng sạc tại ${st.ma}`;
@@ -2040,7 +2400,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         const showErrs = errLogs.slice(0, 30), catNames = { 1: 'Đã hủy', 2: '0kWh-0đ', 3: 'Treo 0kWh' };
         subTitle.textContent = `Phân tích Nguyên nhân Hủy & Log lỗi gần nhất tại ${st.ma}`;
         subNote.textContent = `Hủy: ${nHuy} (Lần cuối: ${st.lastHuyDate?fmtFullDate(st.lastHuyDate):'-'}) • 0kWh-0đ: ${nZeroErr} • Treo: ${nTreo} • 0đ có điện: ${nZeroOk} (${fmtDec(zeroOkKwh,1)} kWh)`;
-        tblBox.innerHTML = `<table style="margin-bottom:14px;"><thead><tr><th>Nhóm nguyên nhân (Phiên Hủy)</th><th>Bên liên quan</th><th class="num">Số phiên hủy</th><th class="num">Tỷ trọng</th><th>Hướng xử lý</th></tr></thead><tbody>${[1,2,3,4].map(k=>{ const m=RC_META[k], c=rcCounts[k]; return `<tr><td><strong>${esc(m.name)}</strong></td><td>${esc(m.side)}</td><td class="num"><strong>${fmtInt(c)}</strong></td><td class="num"><span class="badge ${m.badge}">${fmtDec(totRcSt?c/totRcSt*100:0,1)}%</span></td><td style="font-size:11.5px;color:#334155;">${esc(m.action)}</td></tr>`; }).join('')}</tbody></table><h3 style="font-size:12.5px;margin-bottom:8px;color:var(--navy);">30 sự cố gần nhất tại trạm</h3><table><thead><tr><th>Ngày</th><th>Giờ</th><th>Trụ sạc</th><th>Súng</th><th>Mã KH</th><th>Họ tên</th><th>Trạng thái</th><th>Nguyên nhân</th></tr></thead><tbody>${showErrs.map(e=>{ const r=e.rc&&RC_META[e.rc]?RC_META[e.rc]:null; return `<tr><td class="nowrap">${esc(fmtFullDate(e.d))}</td><td class="nowrap">${String(e.h).padStart(2,'0')}h</td><td class="nowrap"><strong>${esc(e.tru)}</strong></td><td class="nowrap">${esc(e.sung)}</td><td class="nowrap"><span class="link-code" data-kh="${esc(e.kh)}" onclick="openCustomerFromAnywhere(this.getAttribute('data-kh'))">${esc(e.kh||'-')}</span></td><td>${esc(e.tenKH)}</td><td class="nowrap"><span class="badge ${e.cat===1?'b-red':'b-amber'}">${esc(catNames[e.cat]||'Lỗi')}</span></td><td>${r?`<span class="badge ${r.badge}">${esc(r.short)}</span>`:'-'}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Không ghi nhận sự cố trong kỳ chọn</td></tr>'}</tbody></table>`;
+        tblBox.innerHTML = `<table style="margin-bottom:14px;"><thead><tr><th>Nguyên nhân theo lượt lỗi</th><th>Bên liên quan</th><th class="num">Lượt lỗi (gom)</th><th class="num">Tỷ trọng</th><th>Hướng xử lý</th></tr></thead><tbody>${[1,2,3,4].map(k=>{ const m=RC_META[k], c=rcCounts[k]; return `<tr><td><strong>${esc(m.name)}</strong></td><td>${esc(m.side)}</td><td class="num"><strong>${fmtInt(c)}</strong></td><td class="num"><span class="badge ${m.badge}">${fmtDec(totRcSt?c/totRcSt*100:0,1)}%</span></td><td style="font-size:11.5px;color:#334155;">${esc(m.action)}</td></tr>`; }).join('')}</tbody></table><h3 style="font-size:12.5px;margin-bottom:8px;color:var(--navy);">30 sự cố gần nhất tại trạm (mỗi lượt đại diện bằng phiên lỗi đầu)</h3><table><thead><tr><th>Ngày</th><th>Giờ</th><th>Trụ sạc</th><th>Súng</th><th>Mã KH</th><th>Họ tên</th><th>Trạng thái đầu</th><th>Nguyên nhân</th></tr></thead><tbody>${showErrs.map(e=>{ const r=e.rc&&RC_META[e.rc]?RC_META[e.rc]:null; return `<tr><td class="nowrap">${esc(fmtFullDate(e.d))}</td><td class="nowrap">${e.h >= 0 ? `${String(e.h).padStart(2,'0')}h` : '-'}</td><td class="nowrap"><strong>${esc(e.tru)}</strong></td><td class="nowrap">${esc(e.sung)}</td><td class="nowrap"><span class="link-code" data-kh="${esc(e.kh)}" onclick="openCustomerFromAnywhere(this.getAttribute('data-kh'))">${esc(e.kh||'-')}</span></td><td>${esc(e.tenKH)}</td><td class="nowrap"><span class="badge ${e.cat===1?'b-red':'b-amber'}">${esc(catNames[e.cat]||'Lỗi')}</span></td><td>${r?`<span class="badge ${r.badge}">${esc(r.short)}</span>`:'-'}</td></tr>`; }).join('') || '<tr><td colspan="8" class="empty">Không ghi nhận sự cố trong kỳ chọn</td></tr>'}</tbody></table>`;
       }
     }
     /* === HẾT PHẦN 3/4 — DÁN PHẦN 4/4 NGAY DƯỚI ĐÂY === */ /* ==================== CASCADE TỈNH (64 CŨ) -> TRẠM CHO TAB 3, 4, 5 ==================== */
@@ -2119,16 +2479,18 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
 
     function computeCustomerProfiles_(refIso) {
       const profiles = {};
+      const failureIndex = getFailureIncidentIndex_();
       DETAIL.sessions.forEach(s => {
         const kh = DETAIL.dicts.kh[s[7]];
         if (!kh) return;
         const d = s[0], tram = DETAIL.dicts.tram[s[3]] || '', cat = s[16];
+        const incident = failureIndex.bySession.get(s);
         const ten = DETAIL.dicts.tenKH[s[8]] || '-', bs = DETAIL.dicts.bienSo[s[9]] || '-';
         const hang = DETAIL.dicts.hang[s[10]] || 'Khác/Chưa rõ', dong = DETAIL.dicts.dong[s[11]] || '';
         if (!profiles[kh]) {
           profiles[kh] = {
             kh, ten, bs, hang, dong,
-            allValid: 0, allRev: 0, allKwh: 0, allHuy: 0, allZeroErr: 0,
+            allValid: 0, allZeroOk: 0, allRev: 0, allKwh: 0, allHuy: 0, allZeroErr: 0,
             validDates: new Set(), tramsAll: {},
             firstValid: '', lastValid: '', lastHuy: '', firstAny: d
           };
@@ -2146,11 +2508,15 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
           if (tram) p.tramsAll[tram] = (p.tramsAll[tram] || 0) + 1;
           if (!p.firstValid || d < p.firstValid) p.firstValid = d;
           if (!p.lastValid || d > p.lastValid) p.lastValid = d;
-        } else if (cat === 1) {
-          p.allHuy++;
-          if (!p.lastHuy || d > p.lastHuy) p.lastHuy = d;
-        } else if (cat === 2) {
-          p.allZeroErr++;
+        } else if (cat === 4) {
+          p.allZeroOk++;
+        } else if (incident && incident.primarySession === s) {
+          if (incident.category === 1) {
+            p.allHuy++;
+            if (!p.lastHuy || d > p.lastHuy) p.lastHuy = d;
+          } else if (incident.category === 2) {
+            p.allZeroErr++;
+          }
         }
       });
 
@@ -2223,6 +2589,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
 
       const byBrand = {}, byKH = {};
       let totValid = 0, totRev = 0, totKwh = 0;
+      const failureIndex = getFailureIncidentIndex_();
 
       DETAIL.sessions.forEach(s => {
         if ((from && s[0] < from) || (to && s[0] > to)) return;
@@ -2236,8 +2603,9 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         if (riskF && prof.risk !== riskF) return;
         if (q && !(prof.kh+' '+prof.ten+' '+prof.bs+' '+prof.hang+' '+prof.dong).toLowerCase().includes(q)) return;
 
-        const cat = s[16];
-        if (cat !== 0 && cat !== 1) return;
+        const cat = s[16], incident = failureIndex.bySession.get(s);
+        const isCanceledIncident = incident && incident.primarySession === s && incident.category === 1;
+        if (cat !== 0 && !isCanceledIncident) return;
         if (!byKH[kh]) byKH[kh] = { ...prof, cnt: 0, kwh: 0, rev: 0, huy: 0, trams: {} };
         const o = byKH[kh];
         if (cat === 0) {
@@ -2304,9 +2672,11 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       const custSessions = DETAIL.sessions.filter(s => DETAIL.dicts.kh[s[7]] === p.kh);
       const byDay = {}, byTram = {}, byHour = Array.from({ length: 24 }, (_, h) => ({ h, cnt: 0 }));
       const logs = [];
+      const failureIndex = getFailureIncidentIndex_();
 
       custSessions.forEach(s => {
-        const d = s[0], h = Math.max(0, Math.min(23, Number(s[1]) || 0)), cat = s[16], rc = s[17];
+        const d = s[0], h = getSessionHour_(s), cat = s[16];
+        const incident = failureIndex.bySession.get(s);
         const tram = DETAIL.dicts.tram[s[3]] || '-', tenTram = DETAIL.dicts.tenTram[s[4]] || tram;
         const tru = DETAIL.dicts.tru[s[5]] || '-', sung = DETAIL.dicts.sung[s[6]] || '-';
         if (!byDay[d]) byDay[d] = { d, ok: 0, huy: 0, rev: 0 };
@@ -2316,17 +2686,17 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         if (cat === 0) {
           byDay[d].ok++; byDay[d].rev += s[14];
           byTram[tram].ok++; byTram[tram].rev += s[14]; byTram[tram].kwh += s[13];
-          byHour[h].cnt++;
-        } else if (cat === 1) {
+          if (h >= 0) byHour[h].cnt++;
+        } else if (incident && incident.primarySession === s && incident.category === 1) {
           byDay[d].huy++; byTram[tram].huy++;
         }
-        logs.push({ d, h, tram, tenTram, tru, sung, kwh: s[13], rev: s[14], hrs: s[15], cat, rc });
+        logs.push({ d, h, tram, tenTram, tru, sung, kwh: s[13], rev: s[14], hrs: s[15], cat, rc: incident ? incident.reasonCode : s[17] });
       });
 
       const dayRows = Object.values(byDay).sort((a, b) => a.d.localeCompare(b.d));
       const tramRows = Object.values(byTram).sort((a, b) => (b.ok - a.ok) || (b.rev - a.rev));
       const peakH = [...byHour].sort((a, b) => b.cnt - a.cnt)[0];
-      const huyRate = (p.allValid + p.allHuy) ? (p.allHuy / (p.allValid + p.allHuy)) * 100 : 0;
+      const huyRate = (p.allValid + p.allZeroOk + p.allHuy) ? (p.allHuy / (p.allValid + p.allZeroOk + p.allHuy)) * 100 : 0;
 
       document.getElementById('cuSingleProfile').innerHTML = `
         <div class="profile-top">
@@ -2354,7 +2724,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
 
       document.getElementById('cuSingleKpis').innerHTML = `
         <div class="kpi-card"><div class="kpi-label">Tổng chi tiêu (Toàn lịch sử)</div><div class="kpi-val">${fmtMoney(p.allRev)}</div><div class="kpi-sub">BQ <strong>${fmtMoney(p.allValid?p.allRev/p.allValid:0)}</strong>/phiên • <strong>${fmtDec(p.allKwh,1)} kWh</strong></div></div>
-        <div class="kpi-card blue"><div class="kpi-label">Tổng phiên sạc thành công</div><div class="kpi-val">${fmtInt(p.allValid)} <span style="font-size:13px;color:#64748b">phiên</span></div><div class="kpi-sub">Phát sinh trên <strong>${p.validDates.size} ngày</strong> khác nhau</div></div>
+        <div class="kpi-card blue"><div class="kpi-label">Phiên thành công có doanh thu</div><div class="kpi-val">${fmtInt(p.allValid)} <span style="font-size:13px;color:#64748b">phiên</span></div><div class="kpi-sub">Phát sinh trên <strong>${p.validDates.size} ngày</strong> • ${fmtInt(p.allZeroOk)} phiên 0đ có điện cũng tính thành công trong tỷ lệ</div></div>
         <div class="kpi-card purple"><div class="kpi-label">Lần sạc thành công cuối</div><div class="kpi-val">${p.lastValid ? fmtFullDate(p.lastValid) : 'Chưa có'}</div><div class="kpi-sub">${p.lastValid ? `Cách đây <strong>${p.daysSinceValid} ngày</strong> • Đầu tiên: ${fmtShortDate(p.firstValid)}` : 'Chưa phát sinh doanh thu'}</div></div>
         <div class="kpi-card red"><div class="kpi-label">Lần lỗi / hủy cuối</div><div class="kpi-val">${p.lastHuy ? fmtFullDate(p.lastHuy) : 'Không có'}</div><div class="kpi-sub">${p.lastHuy ? `Cách đây <strong>${p.daysSinceHuy} ngày</strong> • Tổng hủy: <strong>${p.allHuy}</strong> (${fmtDec(huyRate,1)}%)` : 'Trải nghiệm sạc mượt 100%'}</div></div>
       `;
@@ -2365,7 +2735,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
           labels: dayRows.map(x => fmtShortDate(x.d)),
           datasets: [
             { label: 'Phiên thành công', data: dayRows.map(x => x.ok), backgroundColor: '#059669', borderRadius: 3 },
-            { label: 'Phiên Đã hủy', data: dayRows.map(x => x.huy), backgroundColor: '#ef4444', borderRadius: 3 }
+            { label: 'Lượt hủy (đã gom)', data: dayRows.map(x => x.huy), backgroundColor: '#ef4444', borderRadius: 3 }
           ]
         },
         options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
@@ -2395,7 +2765,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         const catMeta = { 0: ['Thành công','b-green'], 1: ['Đã hủy','b-red'], 2: ['0kWh-0đ','b-amber'], 3: ['Treo 0kWh','b-gray'], 4: ['0đ có điện','b-purple'] };
         subTitle.textContent = `Nhật ký giao dịch gần nhất của ${p.kh}`;
         subNote.textContent = `Hiển thị ${showLogs.length} / ${logs.length} phiên gần nhất (sắp xếp mới nhất lên trên)`;
-        tblBox.innerHTML = `<table><thead><tr><th>Ngày</th><th>Giờ</th><th>Trạm</th><th>Trụ / Súng</th><th class="num">kWh</th><th class="num">Giờ</th><th class="num">Doanh thu</th><th>Trạng thái</th><th>Nguyên nhân (nếu lỗi)</th></tr></thead><tbody>${showLogs.map(l=>{ const cm=catMeta[l.cat]||['Khác','b-gray']; const rcInfo=l.rc&&RC_META[l.rc]?RC_META[l.rc]:null; return `<tr style="${l.cat===1?'background:#fef2f2;':''}"><td class="nowrap"><strong>${fmtFullDate(l.d)}</strong></td><td class="nowrap">${String(l.h).padStart(2,'0')}h</td><td class="nowrap"><span class="link-code" data-ma="${esc(l.tram)}" onclick="openStationFromAnywhere(this.getAttribute('data-ma'))">${esc(l.tram)}</span></td><td>${esc(l.tru)} (${esc(l.sung)})</td><td class="num">${fmtDec(l.kwh,1)}</td><td class="num">${fmtDec(l.hrs,2)}</td><td class="num"><strong>${fmtMoney(l.rev)}</strong></td><td class="nowrap"><span class="badge ${cm[1]}">${cm[0]}</span></td><td>${rcInfo?`<span class="badge ${rcInfo.badge}">${esc(rcInfo.short)}</span>`:'-'}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Không có lịch sử phiên</td></tr>'}</tbody></table>`;
+        tblBox.innerHTML = `<table><thead><tr><th>Ngày</th><th>Giờ</th><th>Trạm</th><th>Trụ / Súng</th><th class="num">kWh</th><th class="num">Giờ</th><th class="num">Doanh thu</th><th>Trạng thái</th><th>Nguyên nhân (nếu lỗi)</th></tr></thead><tbody>${showLogs.map(l=>{ const cm=catMeta[l.cat]||['Khác','b-gray']; const rcInfo=l.rc&&RC_META[l.rc]?RC_META[l.rc]:null; return `<tr style="${l.cat===1?'background:#fef2f2;':''}"><td class="nowrap"><strong>${fmtFullDate(l.d)}</strong></td><td class="nowrap">${l.h >= 0 ? `${String(l.h).padStart(2,'0')}h` : '-'}</td><td class="nowrap"><span class="link-code" data-ma="${esc(l.tram)}" onclick="openStationFromAnywhere(this.getAttribute('data-ma'))">${esc(l.tram)}</span></td><td>${esc(l.tru)} (${esc(l.sung)})</td><td class="num">${fmtDec(l.kwh,1)}</td><td class="num">${fmtDec(l.hrs,2)}</td><td class="num"><strong>${fmtMoney(l.rev)}</strong></td><td class="nowrap"><span class="badge ${cm[1]}">${cm[0]}</span></td><td>${rcInfo?`<span class="badge ${rcInfo.badge}">${esc(rcInfo.short)}</span>`:'-'}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Không có lịch sử phiên</td></tr>'}</tbody></table>`;
       }
     }
 
@@ -2413,10 +2783,11 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       DETAIL.sessions.forEach(s => {
         if (s[16] !== 0 || (from && s[0] < from) || (to && s[0] > to)) return;
         if ((gdkvF && DETAIL.dicts.gdkv[s[12]] !== gdkvF) || (tinhF && getSessionTinh64_(s) !== tinhF) || (tramF && DETAIL.dicts.tram[s[3]] !== tramF)) return;
-        const h = Math.max(0, Math.min(23, Number(s[1]) || 0)), dow = Number(s[2]), kwh = s[13], rev = s[14];
+        const h = getSessionHour_(s), dow = Number(s[2]), kwh = s[13], rev = s[14];
         totCnt++; totRev += rev;
-        hours[h].cnt++; hours[h].rev += rev; hours[h].kwh += kwh;
         if (dowMap[dow]) { dowMap[dow].cnt++; dowMap[dow].rev += rev; dowMap[dow].kwh += kwh; }
+        if (h < 0) return;
+        hours[h].cnt++; hours[h].rev += rev; hours[h].kwh += kwh;
         let ek = 'Bình thường (Các khung còn lại 4h–22h)';
         if (h >= 22 || h < 4) ek = 'Thấp điểm (22h–4h sáng)';
         else if (dow !== 0 && ((h >= 10 && h < 12) || (h >= 17 && h < 20))) ek = 'Cao điểm (9h30–11h30 & 17h–20h T2–T7)';
@@ -2428,7 +2799,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       const peakH = [...hours].sort((a,b)=>b.rev-a.rev)[0], peakD = [...dows].sort((a,b)=>b.rev-a.rev)[0];
       const ep = evn['Cao điểm (9h30–11h30 & 17h–20h T2–T7)'], el = evn['Thấp điểm (22h–4h sáng)'];
       document.getElementById('tsKpis').innerHTML = `
-        <div class="kpi-card"><div class="kpi-label">Giờ vàng doanh thu</div><div class="kpi-val">${String(peakH.h).padStart(2,'0')}h – ${String((peakH.h+1)%24).padStart(2,'0')}h</div><div class="kpi-sub"><strong>${fmtMoney(peakH.rev)}</strong> (${fmtInt(peakH.cnt)} phiên)</div></div>
+        <div class="kpi-card"><div class="kpi-label">Giờ vàng doanh thu</div><div class="kpi-val">${peakH.cnt ? `${String(peakH.h).padStart(2,'0')}h – ${String((peakH.h+1)%24).padStart(2,'0')}h` : '-'}</div><div class="kpi-sub"><strong>${fmtMoney(peakH.rev)}</strong> (${fmtInt(peakH.cnt)} phiên)</div></div>
         <div class="kpi-card blue"><div class="kpi-label">Ngày đông khách nhất</div><div class="kpi-val">${peakD.name}</div><div class="kpi-sub"><strong>${fmtMoney(peakD.rev)}</strong> (${fmtInt(peakD.cnt)} phiên)</div></div>
         <div class="kpi-card red"><div class="kpi-label">Tỷ trọng Cao điểm EVN</div><div class="kpi-val">${fmtDec(totRev?ep.rev/totRev*100:0,1)}%</div><div class="kpi-sub">${fmtInt(ep.cnt)} phiên • ${fmtDec(ep.kwh,0)} kWh</div></div>
         <div class="kpi-card purple"><div class="kpi-label">Tỷ trọng Thấp điểm EVN</div><div class="kpi-val">${fmtDec(totRev?el.rev/totRev*100:0,1)}%</div><div class="kpi-sub">${fmtInt(el.cnt)} phiên • ${fmtDec(el.kwh,0)} kWh</div></div>
@@ -2441,6 +2812,566 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       const mk = obj => Object.entries(obj).map(([k,v]) => `<tr><td><strong>${esc(k)}</strong></td><td class="num">${fmtInt(v.cnt)}</td><td class="num">${fmtDec(totCnt?v.cnt/totCnt*100:0,1)}%</td><td class="num">${fmtDec(v.kwh,1)}</td><td class="num"><strong>${fmtMoney(v.rev)}</strong></td><td class="num">${fmtDec(totRev?v.rev/totRev*100:0,1)}%</td></tr>`).join('');
       document.getElementById('tbTsEvn').innerHTML = mk(evn);
       document.getElementById('tbTsOps').innerHTML = mk(ops);
+    }
+
+    /* ==================== PHÂN TÍCH HÃNG & DÒNG XE ==================== */
+    function onVehScopeChange(level) {
+      if (!FAST) return;
+      const allStations = FAST.stations || [];
+      const mien = getVal('vehMien');
+
+      if (level === 'mien') {
+        const previousGdkv = getVal('vehGdkv');
+        const gdkvs = uniqSorted(allStations.filter(st => !mien || st.mien === mien).map(st => st.gdkv));
+        fillSelect('vehGdkv', gdkvs, 'Tất cả GĐKV');
+        setInputVal('vehGdkv', gdkvs.includes(previousGdkv) ? previousGdkv : '');
+        level = 'gdkv';
+      }
+
+      if (level === 'gdkv') {
+        const gdkv = getVal('vehGdkv'), previousTinh = getVal('vehTinh');
+        const tinhs = uniqSorted(allStations
+          .filter(st => (!mien || st.mien === mien) && (!gdkv || st.gdkv === gdkv))
+          .map(st => st.tinh64 || st.tinh));
+        fillSelect('vehTinh', tinhs, 'Tất cả tỉnh');
+        setInputVal('vehTinh', tinhs.includes(previousTinh) ? previousTinh : '');
+      }
+
+      const gdkv = getVal('vehGdkv'), tinh = getVal('vehTinh'), previousTram = getVal('vehTram');
+      const filtered = allStations.filter(st =>
+        (!mien || st.mien === mien) &&
+        (!gdkv || st.gdkv === gdkv) &&
+        (!tinh || (st.tinh64 || st.tinh) === tinh)
+      ).sort((a, b) => a.ma.localeCompare(b.ma));
+      fillSelectObj('vehTram', filtered.map(st => ({
+        val: st.ma,
+        label: `${st.ma} — ${st.ten} (${st.tinh64 || st.tinh})`
+      })), 'Tất cả trạm');
+      setInputVal('vehTram', filtered.some(st => st.ma === previousTram) ? previousTram : '');
+      renderVehicleAnalytics();
+    }
+
+    function setVehCompareMetric(metric) {
+      VEH_COMPARE_METRIC = metric;
+      const buttons = {
+        rev: 'btnVehMetricRev',
+        kwh: 'btnVehMetricKwh',
+        err: 'btnVehMetricErr',
+        duration: 'btnVehMetricDuration',
+        cadence: 'btnVehMetricCadence'
+      };
+      Object.keys(buttons).forEach(key => {
+        const el = document.getElementById(buttons[key]);
+        if (el) el.classList.toggle('active', key === metric);
+      });
+      renderVehicleAnalytics();
+    }
+
+    function onVehReasonChange() {
+      if (getVal('vehErrorReason')) setInputVal('vehStatus', 'error');
+      renderVehicleAnalytics();
+    }
+
+    function getVehicleIdentity_(session) {
+      const plate = DETAIL.dicts.bienSo[session[9]] || '';
+      const rawPlate = String(plate).trim().toLowerCase();
+      const normalizedPlate = String(plate).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (rawPlate && !['-', 'chưa rõ', 'chua ro', 'unknown', 'n/a', 'na', 'null', 'không rõ', 'khong ro'].includes(rawPlate) &&
+          normalizedPlate && !['CHUAROXE', 'UNKNOWN', 'NA', 'NULL', 'KHONGRO'].includes(normalizedPlate)) return 'plate:' + normalizedPlate;
+      const customer = DETAIL.dicts.kh[session[7]] || '';
+      return customer ? 'kh:' + customer : '';
+    }
+
+    function buildFailureIncidentIndex_(sessions, dicts) {
+      const bySession = new Map(), incidents = [], streams = new Map(), untimedSuccessStreams = new Set();
+      let nextId = 0;
+      const errorCats = new Set([1, 2, 3]);
+      const successCats = new Set([0, 4]);
+      const makeIncident = session => {
+        const incident = {
+          id: `FI${++nextId}`,
+          primarySession: session,
+          members: [session],
+          categories: new Set([session[16]]),
+          category: session[16],
+          reasonCode: Number(session[17]) || 0,
+          startMs: Number(session[21]) || 0
+        };
+        incidents.push(incident);
+        bySession.set(session, incident);
+        return incident;
+      };
+
+      sessions.forEach((session, index) => {
+        const category = session[16];
+        if (!errorCats.has(category) && !successCats.has(category)) return;
+
+        const plate = String((dicts.bienSo || [])[session[9]] || '').trim();
+        const rawPlate = plate.toLowerCase();
+        const normalizedPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const hasPlate = rawPlate &&
+          !['-', 'chưa rõ', 'chua ro', 'unknown', 'n/a', 'na', 'null', 'không rõ', 'khong ro'].includes(rawPlate) &&
+          normalizedPlate &&
+          !['CHUAROXE', 'UNKNOWN', 'NA', 'NULL', 'KHONGRO'].includes(normalizedPlate);
+        const customer = String((dicts.kh || [])[session[7]] || '').trim();
+        const identity = hasPlate ? `plate:${normalizedPlate}` : (customer ? `kh:${customer}` : '');
+        const station = String((dicts.tram || [])[session[3]] || '').trim();
+        const startMs = Number(session[21]);
+
+        if (!identity || !station) {
+          if (errorCats.has(category)) makeIncident(session);
+          return;
+        }
+
+        const streamKey = JSON.stringify([identity, station]);
+        if (!Number.isFinite(startMs) || startMs <= 0) {
+          if (errorCats.has(category)) makeIncident(session);
+          else untimedSuccessStreams.add(streamKey);
+          return;
+        }
+        if (!streams.has(streamKey)) streams.set(streamKey, []);
+        streams.get(streamKey).push({ session, category, startMs, index });
+      });
+
+      streams.forEach((entries, streamKey) => {
+        entries.sort((a, b) => (a.startMs - b.startMs) || (a.index - b.index));
+        if (untimedSuccessStreams.has(streamKey)) {
+          entries.forEach(entry => {
+            if (errorCats.has(entry.category)) makeIncident(entry.session);
+          });
+          return;
+        }
+        let active = null;
+        entries.forEach(entry => {
+          if (successCats.has(entry.category)) {
+            active = null;
+            return;
+          }
+          if (!active || entry.startMs - active.startMs > 30 * 60 * 1000) {
+            active = makeIncident(entry.session);
+          } else {
+            active.members.push(entry.session);
+            active.categories.add(entry.category);
+            bySession.set(entry.session, active);
+          }
+        });
+      });
+
+      const causePriority = { 3: 0, 2: 1, 1: 2, 4: 3 };
+      incidents.forEach(incident => {
+        const causeCounts = {};
+        incident.members.forEach(session => {
+          const reasonCode = Number(session[17]) || 0;
+          causeCounts[reasonCode] = (causeCounts[reasonCode] || 0) + 1;
+        });
+        incident.reasonCode = Number(Object.keys(causeCounts).sort((a, b) =>
+          (causeCounts[b] - causeCounts[a]) ||
+          ((causePriority[a] === undefined ? 4 : causePriority[a]) - (causePriority[b] === undefined ? 4 : causePriority[b])) ||
+          (Number(a) - Number(b))
+        )[0]) || 0;
+      });
+
+      return { bySession, incidents };
+    }
+
+    function getFailureIncidentIndex_() {
+      if (FAILURE_INCIDENT_SOURCE === DETAIL && FAILURE_INCIDENT_INDEX) return FAILURE_INCIDENT_INDEX;
+      FAILURE_INCIDENT_SOURCE = DETAIL;
+      FAILURE_INCIDENT_INDEX = buildFailureIncidentIndex_(DETAIL.sessions || [], DETAIL.dicts || {});
+      return FAILURE_INCIDENT_INDEX;
+    }
+
+    function getVehicleEventKey_(session) {
+      const date = session[0] || '';
+      const h = getSessionHour_(session);
+      const time = session[20] || (h >= 0 ? `${String(h).padStart(2, '0')}:00` : '00:00');
+      return `${date}T${time}`;
+    }
+
+    function getVehicleSuccessIndex_() {
+      if (VEH_SUCCESS_SOURCE === DETAIL && VEH_SUCCESS_INDEX) return VEH_SUCCESS_INDEX;
+      const index = {};
+      DETAIL.sessions.forEach(s => {
+        if (s[16] !== 0 && s[16] !== 4) return;
+        const identity = getVehicleIdentity_(s);
+        if (!identity) return;
+        const key = JSON.stringify([
+          DETAIL.dicts.hang[s[10]] || 'Khác/Chưa rõ',
+          DETAIL.dicts.dong[s[11]] || 'Chưa rõ',
+          identity
+        ]);
+        if (!index[key]) index[key] = [];
+        index[key].push(getVehicleEventKey_(s));
+      });
+      Object.keys(index).forEach(key => index[key].sort());
+      VEH_SUCCESS_INDEX = index;
+      VEH_SUCCESS_SOURCE = DETAIL;
+      return index;
+    }
+
+    function onVehBrandChange() {
+      if (!DETAIL) return;
+      const brand = getVal('vehBrand');
+      const previousModel = getVal('vehModel');
+      const models = uniqSorted(DETAIL.sessions
+        .filter(s => !brand || (DETAIL.dicts.hang[s[10]] || 'Khác/Chưa rõ') === brand)
+        .map(s => DETAIL.dicts.dong[s[11]] || 'Chưa rõ'));
+      fillSelect('vehModel', models, 'Tất cả dòng xe');
+      setInputVal('vehModel', models.includes(previousModel) ? previousModel : '');
+      renderVehicleAnalytics();
+    }
+
+    function renderVehicleAnalytics() {
+      if (!DETAIL) return;
+      const from = getVal('vehFrom'), to = getVal('vehTo');
+      const mienFilter = getVal('vehMien'), gdkvFilter = getVal('vehGdkv'), tinhFilter = getVal('vehTinh'), tramFilter = getVal('vehTram');
+      const brandFilter = getVal('vehBrand'), modelFilter = getVal('vehModel');
+      const statusFilter = getVal('vehStatus'), reasonFilter = Number(getVal('vehErrorReason')) || 0;
+      const hours = Array.from({ length: 24 }, (_, h) => ({ hour: h, valid: 0, errors: 0 }));
+      const weekdays = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
+        .map((name, day) => ({ name, day, valid: 0, errors: 0 }));
+      const stationByCode = {};
+      (FAST.stations || []).forEach(st => { stationByCode[st.ma] = st; });
+      const models = {}, stations = {}, causes = {};
+      const customers = new Set();
+      const errorIdentities = new Set(), returnedIdentities = new Set(), filteredErrors = [], failureDetails = [];
+      let totalRev = 0, totalKwh = 0, totalHrs = 0, validCount = 0, durationCount = 0, errorCount = 0, errorSessionCount = 0;
+      const failureIncidentIndex = getFailureIncidentIndex_();
+
+      const getModel = (brand, model) => {
+        const key = `${brand}||${model}`;
+        if (!models[key]) models[key] = { brand, model, valid: 0, errors: 0, rev: 0, kwh: 0, hrs: 0, durationCount: 0, stations: {}, causes: {}, errorIdentities: new Set(), returnedIdentities: new Set(), chargeDatesByIdentity: {} };
+        return models[key];
+      };
+      const getStation = (code, name) => {
+        if (!stations[code]) stations[code] = { code, name, valid: 0, errors: 0, rev: 0, kwh: 0, causes: {} };
+        return stations[code];
+      };
+
+      DETAIL.sessions.forEach(s => {
+        const date = s[0];
+        if ((from && date < from) || (to && date > to)) return;
+        const brand = DETAIL.dicts.hang[s[10]] || 'Khác/Chưa rõ';
+        const model = DETAIL.dicts.dong[s[11]] || 'Chưa rõ';
+        if ((brandFilter && brand !== brandFilter) || (modelFilter && model !== modelFilter)) return;
+
+        const category = s[16], hour = getSessionHour_(s);
+        const hasValidHour = hour >= 0;
+        const isValid = category === 0 || category === 4;
+        if (!isValid || statusFilter === 'error') return;
+
+        const stationCode = DETAIL.dicts.tram[s[3]] || 'Chưa rõ';
+        const stationName = DETAIL.dicts.tenTram[s[4]] || stationCode;
+        const stationInfo = stationByCode[stationCode];
+        const stationTinh = stationInfo
+          ? (stationInfo.tinh64 || stationInfo.tinh)
+          : (DETAIL.dicts.tinh64 && s[18] !== undefined ? (DETAIL.dicts.tinh64[s[18]] || 'Chưa xác định') : 'Chưa xác định');
+        if ((mienFilter && (!stationInfo || stationInfo.mien !== mienFilter)) ||
+            (gdkvFilter && (!stationInfo || stationInfo.gdkv !== gdkvFilter)) ||
+            (tinhFilter && stationTinh !== tinhFilter) ||
+            (tramFilter && stationCode !== tramFilter)) return;
+
+        const vehicle = getModel(brand, model);
+        const station = getStation(stationCode, stationName);
+        const customer = DETAIL.dicts.kh[s[7]] || '';
+        if (customer) customers.add(customer);
+        validCount++;
+        totalRev += s[14];
+        totalKwh += s[13];
+        const duration = s[15];
+        if (duration > 0 && duration <= 12) {
+          totalHrs += duration;
+          durationCount++;
+          vehicle.hrs += duration;
+          vehicle.durationCount++;
+        }
+        vehicle.valid++;
+        vehicle.rev += s[14];
+        vehicle.kwh += s[13];
+        vehicle.stations[stationCode] = (vehicle.stations[stationCode] || 0) + 1;
+        station.valid++;
+        station.rev += s[14];
+        station.kwh += s[13];
+        if (hasValidHour) hours[hour].valid++;
+        const day = Math.max(0, Math.min(6, Number(s[2]) || 0));
+        weekdays[day].valid++;
+        const identity = getVehicleIdentity_(s);
+        if (identity) {
+          if (!vehicle.chargeDatesByIdentity[identity]) vehicle.chargeDatesByIdentity[identity] = new Set();
+          vehicle.chargeDatesByIdentity[identity].add(date);
+        }
+      });
+
+      if (statusFilter !== 'success') failureIncidentIndex.incidents.forEach(incident => {
+        const s = incident.primarySession, date = s[0];
+        if ((from && date < from) || (to && date > to)) return;
+        const brand = DETAIL.dicts.hang[s[10]] || 'Khác/Chưa rõ';
+        const model = DETAIL.dicts.dong[s[11]] || 'Chưa rõ';
+        if ((brandFilter && brand !== brandFilter) || (modelFilter && model !== modelFilter)) return;
+        const selectedReason = !reasonFilter ||
+          (reasonFilter === 34 ? (incident.reasonCode === 3 || incident.reasonCode === 4) : incident.reasonCode === reasonFilter);
+        if (!selectedReason) return;
+
+        const stationCode = DETAIL.dicts.tram[s[3]] || 'Chưa rõ';
+        const stationName = DETAIL.dicts.tenTram[s[4]] || stationCode;
+        const stationInfo = stationByCode[stationCode];
+        const stationTinh = stationInfo
+          ? (stationInfo.tinh64 || stationInfo.tinh)
+          : (DETAIL.dicts.tinh64 && s[18] !== undefined ? (DETAIL.dicts.tinh64[s[18]] || 'Chưa xác định') : 'Chưa xác định');
+        if ((mienFilter && (!stationInfo || stationInfo.mien !== mienFilter)) ||
+            (gdkvFilter && (!stationInfo || stationInfo.gdkv !== gdkvFilter)) ||
+            (tinhFilter && stationTinh !== tinhFilter) ||
+            (tramFilter && stationCode !== tramFilter)) return;
+
+        const customer = DETAIL.dicts.kh[s[7]] || '';
+        const event = {
+          brand, model, stationCode, stationName, customer,
+          identity: getVehicleIdentity_(s),
+          reasonCode: incident.reasonCode,
+          date, day: Math.max(0, Math.min(6, Number(s[2]) || 0)),
+          hour: getSessionHour_(s), eventKey: getVehicleEventKey_(s),
+          sessionCount: incident.members.length,
+          primarySession: s, sessions: incident.members
+        };
+        const vehicle = getModel(event.brand, event.model);
+        const station = getStation(event.stationCode, event.stationName);
+        const reason = RC_META[event.reasonCode] ? RC_META[event.reasonCode].short : 'Chưa phân loại';
+        errorCount++;
+        errorSessionCount += event.sessionCount;
+        vehicle.errors++;
+        station.errors++;
+        if (event.hour >= 0) hours[event.hour].errors++;
+        weekdays[event.day].errors++;
+        vehicle.causes[reason] = (vehicle.causes[reason] || 0) + 1;
+        station.causes[reason] = (station.causes[reason] || 0) + 1;
+        if (!causes[reason]) causes[reason] = { name: reason, code: event.reasonCode, count: 0, models: {}, stations: {} };
+        causes[reason].count++;
+        causes[reason].models[`${event.brand}||${event.model}`] = (causes[reason].models[`${event.brand}||${event.model}`] || 0) + 1;
+        causes[reason].stations[event.stationCode] = (causes[reason].stations[event.stationCode] || 0) + 1;
+        if (event.customer) customers.add(event.customer);
+        failureDetails.push(event);
+        if (event.identity) {
+          filteredErrors.push({
+            brand: event.brand, model: event.model,
+            identity: event.identity, eventKey: event.eventKey
+          });
+        }
+      });
+
+      const observedThrough = DETAIL.maxDate || FAST.maxDate || '';
+      const matureThrough = observedThrough ? shiftIsoDays_(observedThrough, -30) : '';
+      const matureErrors = filteredErrors.filter(event =>
+        matureThrough && event.eventKey.slice(0, 10) <= matureThrough
+      );
+      const retentionNote = document.getElementById('vehRetentionNote');
+      if (retentionNote) {
+        retentionNote.style.display = matureErrors.length ? 'none' : 'block';
+        retentionNote.textContent = !errorCount
+          ? 'Không có lượt lỗi thuộc nhóm nguyên nhân đang chọn trong kỳ lọc.'
+          : filteredErrors.length
+            ? 'Các lượt lỗi thuộc nhóm nguyên nhân đang chọn chưa đủ 30 ngày theo dõi để tính tỷ lệ quay lại.'
+            : 'Không đủ định danh xe/khách hàng trên các lượt lỗi để đối chiếu lượt sạc lại.';
+      }
+      matureErrors.forEach(event => {
+        const model = models[`${event.brand}||${event.model}`];
+        model.errorIdentities.add(event.identity);
+        errorIdentities.add(event.identity);
+      });
+
+      if (matureErrors.length) {
+        const successIndex = getVehicleSuccessIndex_();
+        matureErrors.forEach(event => {
+          const modelKey = `${event.brand}||${event.model}`;
+          const successDates = successIndex[JSON.stringify([event.brand, event.model, event.identity])] || [];
+          let low = 0, high = successDates.length;
+          while (low < high) {
+            const mid = Math.floor((low + high) / 2);
+            if (successDates[mid] <= event.eventKey) low = mid + 1;
+            else high = mid;
+          }
+          const nextSuccess = successDates[low];
+          const model = models[modelKey];
+          if (nextSuccess && nextSuccess.slice(0, 10) <= shiftIsoDays_(event.eventKey.slice(0, 10), 30)) {
+            model.returnedIdentities.add(event.identity);
+            returnedIdentities.add(event.identity);
+          }
+        });
+      }
+
+      Object.values(models).forEach(vehicle => {
+        let totalGapDays = 0, gapCount = 0;
+        Object.keys(vehicle.chargeDatesByIdentity).forEach(identity => {
+          const dates = Array.from(vehicle.chargeDatesByIdentity[identity]).sort();
+          for (let i = 1; i < dates.length; i++) {
+            totalGapDays += Math.round((new Date(dates[i] + 'T00:00:00') - new Date(dates[i - 1] + 'T00:00:00')) / 86400000);
+            gapCount++;
+          }
+        });
+        vehicle.avgGapDays = gapCount ? totalGapDays / gapCount : 0;
+      });
+
+      const modelRows = Object.values(models).sort((a, b) => (b.rev - a.rev) || (b.valid - a.valid));
+      const stationRows = Object.values(stations).sort((a, b) => (b.valid - a.valid) || (b.rev - a.rev));
+      const causeRows = Object.values(causes).sort((a, b) => b.count - a.count);
+      const peakHour = [...hours].sort((a, b) => b.valid - a.valid)[0];
+      const peakHourLabel = peakHour.valid
+        ? `${String(peakHour.hour).padStart(2, '0')}h–${String((peakHour.hour + 1) % 24).padStart(2, '0')}h`
+        : '-';
+      const totalSessions = validCount + errorCount;
+      const returnRate = errorIdentities.size ? returnedIdentities.size / errorIdentities.size * 100 : 0;
+      const filterLabel = [mienFilter, gdkvFilter, tinhFilter, tramFilter, brandFilter, modelFilter]
+        .filter(Boolean).join(' • ') || 'Tất cả khu vực / hãng xe';
+
+      document.getElementById('vehKpis').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Doanh thu nhóm xe</div><div class="kpi-val">${fmtMoney(totalRev)}</div><div class="kpi-sub">${esc(filterLabel)} • ${fmtFullDate(from)} – ${fmtFullDate(to)}</div></div>
+        <div class="kpi-card blue"><div class="kpi-label">Tổng điện năng sạc</div><div class="kpi-val">${fmtDec(totalKwh, 1)} <span style="font-size:13px;color:#64748b">kWh</span></div><div class="kpi-sub">Từ ${fmtInt(validCount)} phiên sạc thành công, gồm cả phiên 0đ có điện</div></div>
+        <div class="kpi-card purple"><div class="kpi-label">Mức sạc trung bình / phiên</div><div class="kpi-val">${fmtDec(validCount ? totalKwh / validCount : 0, 1)} <span style="font-size:13px;color:#64748b">kWh</span></div><div class="kpi-sub">BQ <strong>${fmtDec(durationCount ? totalHrs * 60 / durationCount : 0, 1)} phút</strong> • DT/phiên: <strong>${fmtMoney(validCount ? totalRev / validCount : 0)}</strong></div></div>
+        <div class="kpi-card amber"><div class="kpi-label">Giờ sạc đông nhất</div><div class="kpi-val">${peakHourLabel}</div><div class="kpi-sub">${fmtInt(peakHour.valid)} phiên thành công trong giờ này</div></div>
+        <div class="kpi-card red"><div class="kpi-label">Lượt lỗi đã gom cụm</div><div class="kpi-val">${fmtInt(errorCount)} <span style="font-size:13px;color:#64748b">(${fmtDec(totalSessions ? errorCount / totalSessions * 100 : 0, 1)}%)</span></div><div class="kpi-sub">${fmtInt(errorSessionCount)} phiên lỗi gốc • ${fmtInt(customers.size)} khách • cùng xe/KH × trạm, tối đa 30 phút, không có phiên thành công xen giữa; thiếu thời điểm thì giữ riêng</div></div>
+        <div class="kpi-card"><div class="kpi-label">Quay lại sau lỗi trong 30 ngày</div><div class="kpi-val">${errorIdentities.size ? `${fmtDec(returnRate, 1)}%` : '-'}</div><div class="kpi-sub">${fmtInt(returnedIdentities.size)} / ${fmtInt(errorIdentities.size)} xe/khách • chỉ tính lỗi đã đủ 30 ngày theo dõi</div></div>
+      `;
+
+      const compareMetrics = {
+        rev: { label: 'Doanh thu (triệu đồng)', value: x => x.rev / 1e6 },
+        kwh: { label: 'kWh/phiên', value: x => x.valid ? x.kwh / x.valid : 0 },
+        err: { label: 'Tỷ lệ lỗi (%)', value: x => x.valid + x.errors ? x.errors / (x.valid + x.errors) * 100 : 0 },
+        duration: { label: 'Phút/phiên', value: x => x.durationCount ? x.hrs * 60 / x.durationCount : 0 },
+        cadence: { label: 'Ngày giữa lần sạc', value: x => x.avgGapDays || 0 }
+      };
+      const compareMetric = compareMetrics[VEH_COMPARE_METRIC] || compareMetrics.rev;
+      const topModels = [...modelRows]
+        .sort((a, b) => compareMetric.value(b) - compareMetric.value(a))
+        .slice(0, 10);
+      document.getElementById('vehCompareNote').textContent =
+        `Top dòng xe • ${compareMetric.label}${brandFilter ? ` • ${brandFilter}` : ''}`;
+      makeChart('chVehCompare', {
+        type: 'bar',
+        data: {
+          labels: topModels.map(x => fmtXe(x.brand, x.model)),
+          datasets: [{ label: compareMetric.label, data: topModels.map(x => +compareMetric.value(x).toFixed(2)), backgroundColor: VEH_COMPARE_METRIC === 'err' ? '#ef4444' : '#059669', borderRadius: 4 }]
+        },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+      });
+      makeChart('chVehHour', {
+        type: 'bar',
+        data: {
+          labels: hours.map(x => `${String(x.hour).padStart(2, '0')}h`),
+          datasets: [
+            { label: 'Sạc thành công', data: hours.map(x => x.valid), backgroundColor: '#059669', borderRadius: 3 },
+            { label: 'Lượt lỗi đã gom cụm', data: hours.map(x => x.errors), backgroundColor: '#ef4444', borderRadius: 3 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+      });
+      makeChart('chVehDow', {
+        type: 'bar',
+        data: {
+          labels: weekdays.map(x => x.name),
+          datasets: [
+            { label: 'Sạc thành công', data: weekdays.map(x => x.valid), backgroundColor: '#059669', borderRadius: 3 },
+            { label: 'Lượt lỗi đã gom cụm', data: weekdays.map(x => x.errors), backgroundColor: '#ef4444', borderRadius: 3 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+      });
+      const retentionModels = modelRows.filter(x => x.errorIdentities.size)
+        .sort((a, b) => b.errorIdentities.size - a.errorIdentities.size)
+        .slice(0, 8);
+      makeChart('chVehRetention', {
+        type: 'bar',
+        data: {
+          labels: retentionModels.map(x => fmtXe(x.brand, x.model)),
+          datasets: [
+            { label: 'Xe/khách gặp lỗi', data: retentionModels.map(x => x.errorIdentities.size), backgroundColor: '#f59e0b', borderRadius: 3 },
+            { label: 'Có sạc lại trong 30 ngày', data: retentionModels.map(x => x.returnedIdentities.size), backgroundColor: '#059669', borderRadius: 3 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: false }, y: { beginAtZero: true } } }
+      });
+
+      document.getElementById('vehModelTable').innerHTML = `<table><thead><tr><th class="ctr">#</th><th>Hãng xe</th><th>Dòng xe</th><th class="num">Phiên HL</th><th class="num">Doanh thu</th><th class="num">kWh</th><th class="num">kWh/phiên</th><th class="num">Phút/phiên</th><th class="num">Ngày/lần sạc</th><th class="num">Lượt lỗi</th><th class="num">% lỗi</th><th class="num">KH quay lại</th><th>Trạm hay dùng</th><th>Lỗi thường gặp</th></tr></thead><tbody>${modelRows.slice(0, 50).map((x, i) => {
+        const topStation = Object.entries(x.stations).sort((a, b) => b[1] - a[1])[0];
+        const topCause = Object.entries(x.causes).sort((a, b) => b[1] - a[1])[0];
+        const errRate = x.valid + x.errors ? x.errors / (x.valid + x.errors) * 100 : 0;
+        const returnRate = x.errorIdentities.size ? x.returnedIdentities.size / x.errorIdentities.size * 100 : 0;
+        const returnText = x.errorIdentities.size ? `${fmtInt(x.returnedIdentities.size)}/${fmtInt(x.errorIdentities.size)} (${fmtDec(returnRate, 0)}%)` : '-';
+        return `<tr><td class="ctr">${i + 1}</td><td>${esc(x.brand)}</td><td><strong>${esc(x.model)}</strong></td><td class="num">${fmtInt(x.valid)}</td><td class="num"><strong>${fmtMoney(x.rev)}</strong></td><td class="num">${fmtDec(x.kwh, 1)}</td><td class="num">${fmtDec(x.valid ? x.kwh / x.valid : 0, 1)}</td><td class="num">${fmtDec(x.durationCount ? x.hrs * 60 / x.durationCount : 0, 1)}</td><td class="num">${x.avgGapDays ? fmtDec(x.avgGapDays, 1) : '-'}</td><td class="num">${fmtInt(x.errors)}</td><td class="num">${fmtDec(errRate, 1)}%</td><td class="num">${returnText}</td><td>${esc(topStation ? topStation[0] : '-')}</td><td>${esc(topCause ? topCause[0] : '-')}</td></tr>`;
+      }).join('') || '<tr><td colspan="14" class="empty">Không có dữ liệu xe trong kỳ chọn</td></tr>'}</tbody></table>`;
+
+      document.getElementById('vehErrorTable').innerHTML = `<table><thead><tr><th class="ctr">#</th><th>Nguyên nhân</th><th class="num">Lượt lỗi</th><th class="num">Tỷ trọng lỗi</th><th>Dòng xe hay gặp</th><th>Trạm hay gặp</th></tr></thead><tbody>${causeRows.map((x, i) => {
+        const topModel = Object.entries(x.models).sort((a, b) => b[1] - a[1])[0];
+        const topStation = Object.entries(x.stations).sort((a, b) => b[1] - a[1])[0];
+        const model = topModel ? models[topModel[0]] : null;
+        return `<tr><td class="ctr">${i + 1}</td><td><span class="badge ${RC_META[x.code] ? RC_META[x.code].badge : 'b-gray'}">${esc(x.name)}</span></td><td class="num"><strong>${fmtInt(x.count)}</strong></td><td class="num">${fmtDec(errorCount ? x.count / errorCount * 100 : 0, 1)}%</td><td>${model ? esc(fmtXe(model.brand, model.model)) : '-'}</td><td>${esc(topStation ? topStation[0] : '-')}</td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="empty">Không có lượt lỗi trong kỳ chọn</td></tr>'}</tbody></table>`;
+
+      document.getElementById('vehStationTable').innerHTML = `<table><thead><tr><th class="ctr">#</th><th>Mã trạm</th><th>Tên trạm</th><th class="num">Phiên HL</th><th class="num">Doanh thu</th><th class="num">kWh</th><th class="num">Lượt lỗi</th><th class="num">% lỗi</th><th>Nguyên nhân lỗi chính</th></tr></thead><tbody>${stationRows.slice(0, 30).map((x, i) => {
+        const topCause = Object.entries(x.causes).sort((a, b) => b[1] - a[1])[0];
+        const errRate = x.valid + x.errors ? x.errors / (x.valid + x.errors) * 100 : 0;
+        return `<tr><td class="ctr">${i + 1}</td><td class="nowrap">${esc(x.code)}</td><td>${esc(x.name)}</td><td class="num">${fmtInt(x.valid)}</td><td class="num"><strong>${fmtMoney(x.rev)}</strong></td><td class="num">${fmtDec(x.kwh, 1)}</td><td class="num">${fmtInt(x.errors)}</td><td class="num">${fmtDec(errRate, 1)}%</td><td>${esc(topCause ? topCause[0] : '-')}</td></tr>`;
+      }).join('') || '<tr><td colspan="9" class="empty">Không có trạm phù hợp</td></tr>'}</tbody></table>`;
+
+      const detailNote = document.getElementById('vehFailureDetailNote');
+      const detailTable = document.getElementById('vehFailureDetailTable');
+      const recentFailureDetails = failureDetails
+        .sort((a, b) => b.eventKey.localeCompare(a.eventKey))
+        .slice(0, 100);
+      if (detailNote) {
+        detailNote.textContent = `Hiển thị ${recentFailureDetails.length}/${failureDetails.length} lượt mới nhất theo bộ lọc • Mở “Phiên gốc” để đối chiếu mã phiên, trạng thái, trụ/súng và nguyên nhân từng phiên`;
+      }
+      if (detailTable) {
+        const categoryLabels = {
+          1: 'Đã hủy',
+          2: 'Đã kết thúc · 0 kWh / 0đ',
+          3: 'Đang sạc · 0 kWh'
+        };
+        const rows = recentFailureDetails.map((event, index) => {
+          const first = event.primarySession;
+          const plate = DETAIL.dicts.bienSo[first[9]] || '-';
+          const customer = DETAIL.dicts.kh[first[7]] || '-';
+          const customerName = DETAIL.dicts.tenKH[first[8]] || '';
+          const reason = RC_META[event.reasonCode];
+          const time = first[20] || (event.hour >= 0 ? `${String(event.hour).padStart(2, '0')}:00` : '-');
+          const memberRows = event.sessions.map(session => {
+            const sessionReasonCode = Number(session[17]) || 0;
+            const sessionReason = RC_META[sessionReasonCode];
+            const sessionId = session[22] ? esc(session[22]) : '-';
+            const station = DETAIL.dicts.tram[session[3]] || '-';
+            const pole = DETAIL.dicts.tru[session[5]] || '-';
+            const gun = DETAIL.dicts.sung[session[6]] || '-';
+            return `<tr>
+              <td class="nowrap">${sessionId}</td>
+              <td class="nowrap">${esc(fmtFullDate(session[0]))} ${esc(session[20] || '-')}</td>
+              <td>${esc(categoryLabels[session[16]] || 'Lỗi')}</td>
+              <td class="nowrap">${esc(station)}</td>
+              <td>${esc(pole)}</td>
+              <td>${esc(gun)}</td>
+              <td class="num">${fmtDec(session[13], 2)}</td>
+              <td class="num">${fmtMoney(session[14])}</td>
+              <td>${sessionReason ? `<span class="badge ${sessionReason.badge}">${esc(sessionReasonCode + '. ' + sessionReason.short)}</span>` : '-'}</td>
+            </tr>`;
+          }).join('');
+          return `<tr>
+            <td class="ctr">${index + 1}</td>
+            <td class="nowrap">${esc(fmtFullDate(event.date))} ${esc(time)}</td>
+            <td>${esc(fmtXe(event.brand, event.model))}</td>
+            <td class="nowrap">${esc(plate)}</td>
+            <td>${esc(customer)}${customerName ? `<div style="font-size:11px;color:#64748b">${esc(customerName)}</div>` : ''}</td>
+            <td class="nowrap">${esc(event.stationCode)}</td>
+            <td>${reason ? `<span class="badge ${reason.badge}">${esc(reason.short)}</span>` : '-'}</td>
+            <td><details><summary style="cursor:pointer;color:var(--blue);font-weight:600">${fmtInt(event.sessionCount)} phiên gốc</summary>
+              <div style="max-height:300px;overflow:auto;margin-top:8px"><table style="min-width:900px">
+                <thead><tr><th>Mã phiên</th><th>Ngày giờ</th><th>Trạng thái</th><th>Mã trạm</th><th>Trụ</th><th>Súng</th><th class="num">kWh</th><th class="num">Doanh thu</th><th>Nguyên nhân phiên</th></tr></thead>
+                <tbody>${memberRows}</tbody>
+              </table></div>
+            </details></td>
+          </tr>`;
+        }).join('');
+        detailTable.innerHTML = `<table>
+          <thead><tr><th class="ctr">#</th><th>Ngày giờ lượt</th><th>Hãng / dòng xe</th><th>Biển số</th><th>Khách hàng</th><th>Trạm</th><th>Nguyên nhân lượt</th><th>Đối chiếu phiên gốc</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="8" class="empty">Không có lượt lỗi phù hợp với bộ lọc hiện tại</td></tr>'}</tbody>
+        </table>`;
+      }
     }
 
     /* ==================== TAB 5: SỰ CỐ & XU HƯỚNG LỖI ==================== */
@@ -2471,7 +3402,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       if (incTreo) scopeNames.push('Treo 0kWh');
       const noteBox = document.getElementById('erScopeNote');
       if (noteBox) {
-        noteBox.innerHTML = `<strong>Phạm vi đang tính lỗi:</strong> ${scopeNames.length ? scopeNames.map(x => `<span class="badge b-red">${x}</span>`).join(' ') : '<span class="badge b-gray">Chưa chọn loại lỗi nào</span>'} • Gom cụm nhiều lần bấm lỗi liên tiếp (1 KH × 1 Trạm × 1 Giờ) thành <strong>1 Lượt ghé thất bại</strong> • <strong>DT ước tính rơi</strong> chỉ tính trên <strong>Nhóm 4 (Bỏ đi)</strong>.`;
+        noteBox.innerHTML = `<strong>Phạm vi đang tính lỗi:</strong> ${scopeNames.length ? scopeNames.map(x => `<span class="badge b-red">${x}</span>`).join(' ') : '<span class="badge b-gray">Chưa chọn loại lỗi nào</span>'} • Cùng xe/KH × trạm, trong 30 phút từ lỗi đầu tiên và không có phiên thành công xen giữa = <strong>1 lượt</strong>; thiếu mã xe/KH hoặc giờ chính xác thì không gộp. • <strong>% lỗi</strong> = lượt lỗi / (phiên thành công, gồm 0đ có kWh + lượt lỗi).`;
       }
 
       const refIso = DETAIL.maxDate || FAST.maxDate || '';
@@ -2510,81 +3441,105 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       let nValid = 0, nErr = 0, nZeroOk = 0, zeroOkKwh = 0, zeroOkHrs = 0;
       let err7d = 0, val7d = 0, errPrev7d = 0, valPrev7d = 0;
       const incAll = new Set(), incWalkAway = {};
-      const rcStats = { 1: { tot: 0, inc: new Set(), d7: 0 }, 2: { tot: 0, inc: new Set(), d7: 0 }, 3: { tot: 0, inc: new Set(), d7: 0 }, 4: { tot: 0, inc: new Set(), d7: 0 } };
+      const rcStats = { 1: { tot: 0, sessions: 0, inc: new Set(), d7: 0 }, 2: { tot: 0, sessions: 0, inc: new Set(), d7: 0 }, 3: { tot: 0, sessions: 0, inc: new Set(), d7: 0 }, 4: { tot: 0, sessions: 0, inc: new Set(), d7: 0 } };
       const byDay = {}, byKH = {}, byTru = {}, byTram = {}, zeroOkByTram = {}, zeroOkByKH = {}, errKhSet = new Set();
+      const failureIndex = getFailureIncidentIndex_();
 
       DETAIL.sessions.forEach(s => {
-        const d = s[0], h = Number(s[1]) || 0;
+        const d = s[0], h = getSessionHour_(s);
         const gdkv = DETAIL.dicts.gdkv[s[12]] || 'Chưa phân bổ', tram = DETAIL.dicts.tram[s[3]] || '';
         if ((gdkvF && gdkv !== gdkvF) || (tinhF && getSessionTinh64_(s) !== tinhF) || (tramF && tram !== tramF)) return;
 
-        const cat = s[16], rc = s[17];
+        const cat = s[16], rc = s[17], incident = failureIndex.bySession.get(s);
         const isErrRaw = isCatErr(cat);
-        const isErrMatch = isErrRaw && (!rcF || rc === rcF);
+        const incidentCategories = incident ? incident.members.filter(member => isCatErr(member[16])) : [];
+        const incidentMatches = incidentCategories.length > 0 && (!rcF || incident.reasonCode === rcF);
+        const isIncidentRecord = !!incident && incident.primarySession === s;
+        const incidentCategory = incidentCategories.length ? incidentCategories[0][16] : cat;
+        const incidentReason = incident ? incident.reasonCode : rc;
+        const incidentDate = incident ? incident.primarySession[0] : d;
+        const isErrMatch = isErrRaw && (!rcF || incidentReason === rcF);
 
         if (d >= d7Start && d <= refIso) {
-          if (cat === 0) val7d++; else if (isErrMatch) err7d++;
+          if (cat === 0 || cat === 4) val7d++;
+          if (isIncidentRecord && incidentMatches) err7d++;
         } else if (d >= d14Start && d <= d7PrevEnd) {
-          if (cat === 0) valPrev7d++; else if (isErrMatch) errPrev7d++;
+          if (cat === 0 || cat === 4) valPrev7d++;
+          if (isIncidentRecord && incidentMatches) errPrev7d++;
         }
 
-        if ((from && d < from) || (to && d > to)) return;
+        if ((from && incidentDate < from) || (to && incidentDate > to)) return;
 
         const tenTram = DETAIL.dicts.tenTram[s[4]] || tram, tru = DETAIL.dicts.tru[s[5]] || '', sung = DETAIL.dicts.sung[s[6]] || '';
         const kh = DETAIL.dicts.kh[s[7]] || '', tenKH = DETAIL.dicts.tenKH[s[8]] || '-', bienSo = DETAIL.dicts.bienSo[s[9]] || '-';
         const hang = DETAIL.dicts.hang[s[10]] || '', dong = DETAIL.dicts.dong[s[11]] || '';
-        const incKey = `${kh || 'ANON'}|${tram}|${d}|${h}`;
+        const incKey = incident ? incident.id : `${kh || 'ANON'}|${tram}|${d}|${h}`;
 
         if (!byDay[d]) byDay[d] = { d, ok: 0, huy: 0, zero: 0, treo: 0, rc1: 0, rc2: 0, rc3: 0, rc4: 0, errMatch: 0 };
         if (cat === 0) { nValid++; byDay[d].ok++; }
-        else if (cat === 4) { nZeroOk++; zeroOkKwh += s[13]; zeroOkHrs += s[15]; }
+        else if (cat === 4) { nZeroOk++; zeroOkKwh += s[13]; zeroOkHrs += s[15]; byDay[d].ok++; }
         else if (isErrRaw) {
-          if (rcStats[rc]) {
-            rcStats[rc].tot++;
-            rcStats[rc].inc.add(incKey);
-            if (d >= d7Start && d <= refIso) rcStats[rc].d7++;
-          }
-          if (isErrMatch) {
-            nErr++;
+          if (isErrMatch) nErr++;
+        }
+
+        if (isIncidentRecord && incidentMatches) {
+            const rcStat = rcStats[incidentReason];
+            if (rcStat) {
+              rcStat.tot++;
+              rcStat.sessions += incidentCategories.length;
+              rcStat.inc.add(incKey);
+              if (d >= d7Start && d <= refIso) rcStat.d7++;
+            }
             incAll.add(incKey);
             if (kh) errKhSet.add(kh);
             byDay[d].errMatch++;
-            if (cat === 1) byDay[d].huy++; else if (cat === 2) byDay[d].zero++; else byDay[d].treo++;
-            if (rc >= 1 && rc <= 4) byDay[d]['rc' + rc]++;
-            if (rc === 4) incWalkAway[incKey] = tram;
-          }
+            if (incidentCategory === 1) byDay[d].huy++; else if (incidentCategory === 2) byDay[d].zero++; else if (incidentCategory === 3) byDay[d].treo++;
+            if (incidentReason >= 1 && incidentReason <= 4) byDay[d]['rc' + incidentReason]++;
+            if (incidentReason === 4) incWalkAway[incKey] = tram;
         }
 
         if (kh) {
-          if (!byKH[kh]) byKH[kh] = { kh, tenKH, bienSo, xe: fmtXe(hang,dong), valid: 0, err: 0, inc: new Set(), trams: {}, rcs: {}, lastErr: '' };
+          if (!byKH[kh]) byKH[kh] = { kh, tenKH, bienSo, xe: fmtXe(hang,dong), valid: 0, successes: 0, err: 0, inc: new Set(), trams: {}, rcs: {}, lastErr: '' };
           const o = byKH[kh]; if (tenKH!=='-'&&o.tenKH==='-') o.tenKH=tenKH; if (bienSo!=='-'&&o.bienSo==='-') o.bienSo=bienSo;
-          if (cat === 0) o.valid++;
+          if (cat === 0) { o.valid++; o.successes++; }
+          else if (cat === 4) o.successes++;
           else if (isErrMatch) {
-            o.err++; o.inc.add(incKey);
-            o.trams[tram] = (o.trams[tram] || 0) + 1;
-            o.rcs[rc] = (o.rcs[rc] || 0) + 1;
+            o.err++;
             if (!o.lastErr || d > o.lastErr) o.lastErr = d;
+          }
+          if (isIncidentRecord && incidentMatches) {
+            o.inc.add(incKey);
+            o.trams[tram] = (o.trams[tram] || 0) + 1;
+            o.rcs[incidentReason] = (o.rcs[incidentReason] || 0) + 1;
           }
         }
 
         const tk = `${tram}||${tru}||${sung}`;
-        if (!byTru[tk]) byTru[tk] = { tram, tenTram, tru, sung, valid: 0, err: 0, inc: new Set(), d7: 0, lastErr: '', rcs: {} };
-        if (cat === 0) byTru[tk].valid++;
+        if (!byTru[tk]) byTru[tk] = { tram, tenTram, tru, sung, valid: 0, successes: 0, err: 0, inc: new Set(), d7: 0, lastErr: '', rcs: {} };
+        if (cat === 0) { byTru[tk].valid++; byTru[tk].successes++; }
+        else if (cat === 4) byTru[tk].successes++;
         else if (isErrMatch) {
-          byTru[tk].err++; byTru[tk].inc.add(incKey);
-          if (d >= d7Start && d <= refIso) byTru[tk].d7++;
+          byTru[tk].err++;
           if (!byTru[tk].lastErr || d > byTru[tk].lastErr) byTru[tk].lastErr = d;
-          byTru[tk].rcs[rc] = (byTru[tk].rcs[rc] || 0) + 1;
+        }
+        if (isIncidentRecord && incidentMatches) {
+          byTru[tk].inc.add(incKey);
+          if (d >= d7Start && d <= refIso) byTru[tk].d7++;
+          byTru[tk].rcs[incidentReason] = (byTru[tk].rcs[incidentReason] || 0) + 1;
         }
 
-        if (!byTram[tram]) byTram[tram] = { tram, tenTram, gdkv, valid: 0, err: 0, inc: new Set(), walkInc: new Set(), d7: 0, lastErr: '', rcs: {} };
-        if (cat === 0) byTram[tram].valid++;
+        if (!byTram[tram]) byTram[tram] = { tram, tenTram, gdkv, valid: 0, successes: 0, err: 0, inc: new Set(), walkInc: new Set(), d7: 0, lastErr: '', rcs: {} };
+        if (cat === 0) { byTram[tram].valid++; byTram[tram].successes++; }
+        else if (cat === 4) byTram[tram].successes++;
         else if (isErrMatch) {
-          byTram[tram].err++; byTram[tram].inc.add(incKey);
-          if (rc === 4) byTram[tram].walkInc.add(incKey);
-          if (d >= d7Start && d <= refIso) byTram[tram].d7++;
+          byTram[tram].err++;
           if (!byTram[tram].lastErr || d > byTram[tram].lastErr) byTram[tram].lastErr = d;
-          byTram[tram].rcs[rc] = (byTram[tram].rcs[rc] || 0) + 1;
+        }
+        if (isIncidentRecord && incidentMatches) {
+          byTram[tram].inc.add(incKey);
+          if (incidentReason === 4) byTram[tram].walkInc.add(incKey);
+          if (d >= d7Start && d <= refIso) byTram[tram].d7++;
+          byTram[tram].rcs[incidentReason] = (byTram[tram].rcs[incidentReason] || 0) + 1;
         }
 
         if (cat === 4) {
@@ -2608,7 +3563,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         }
       });
 
-      const denom = nValid + nErr, errRate = denom ? (nErr / denom) * 100 : 0;
+      const denom = nValid + nZeroOk + incAll.size, errRate = denom ? (incAll.size / denom) * 100 : 0;
       const rate7d = (val7d + err7d) ? (err7d / (val7d + err7d)) * 100 : 0;
       const ratePrev7d = (valPrev7d + errPrev7d) ? (errPrev7d / (valPrev7d + errPrev7d)) * 100 : 0;
       const walkCnt = Object.keys(incWalkAway).length;
@@ -2654,9 +3609,9 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
             { type: 'bar', label: '4. Bỏ đi', data: dayList.map(x=>x.rc4), backgroundColor: '#7c3aed', stack: 'e', yAxisID: 'y' }
           ]
         : [
-            { type: 'bar', label: 'Đã hủy', data: dayList.map(x=>x.huy), backgroundColor: '#ef4444', stack: 'e', yAxisID: 'y' },
-            { type: 'bar', label: '0kWh–0đ', data: dayList.map(x=>x.zero), backgroundColor: '#f59e0b', stack: 'e', yAxisID: 'y' },
-            { type: 'bar', label: 'Treo 0kWh', data: dayList.map(x=>x.treo), backgroundColor: '#94a3b8', stack: 'e', yAxisID: 'y' }
+            { type: 'bar', label: 'Lượt hủy', data: dayList.map(x=>x.huy), backgroundColor: '#ef4444', stack: 'e', yAxisID: 'y' },
+            { type: 'bar', label: 'Lượt 0kWh–0đ', data: dayList.map(x=>x.zero), backgroundColor: '#f59e0b', stack: 'e', yAxisID: 'y' },
+            { type: 'bar', label: 'Lượt treo 0kWh', data: dayList.map(x=>x.treo), backgroundColor: '#94a3b8', stack: 'e', yAxisID: 'y' }
           ];
       trendDatasets.push({
         type: 'line', label: 'Tỷ lệ lỗi (%)',
@@ -2671,7 +3626,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
           responsive: true, maintainAspectRatio: false,
           scales: {
             x: { stacked: true },
-            y: { stacked: true, beginAtZero: true, position: 'left', title: { display: true, text: 'Số phiên lỗi' } },
+            y: { stacked: true, beginAtZero: true, position: 'left', title: { display: true, text: 'Số lượt lỗi đã gom' } },
             y1: { beginAtZero: true, max: 100, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '% Lỗi' } }
           }
         }
@@ -2679,12 +3634,13 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
 
       const totRc = [1,2,3,4].reduce((s,k)=>s+rcStats[k].tot,0);
       const totRcInc = [1,2,3,4].reduce((s,k)=>s+rcStats[k].inc.size,0);
+      const totRcSessions = [1,2,3,4].reduce((s,k)=>s+rcStats[k].sessions,0);
       const totRc7 = [1,2,3,4].reduce((s,k)=>s+rcStats[k].d7,0);
       document.getElementById('tbErRc').innerHTML = [1,2,3,4].map(k => {
         const m = RC_META[k], st = rcStats[k];
-        return `<tr style="${rcF===k?'background:#eff6ff;':''}"><td><strong>${esc(m.name)}</strong><div style="font-size:11px;color:#64748b">${esc(m.side)}</div></td><td class="num"><strong>${fmtInt(st.inc.size)}</strong></td><td class="num">${fmtInt(st.tot)}</td><td class="num"><span class="badge ${m.badge}">${fmtDec(totRc?st.tot/totRc*100:0,1)}%</span></td><td class="num"><strong>${fmtInt(st.d7)}</strong></td><td style="font-size:11.5px;color:#334155">${esc(m.action)}</td></tr>`;
+        return `<tr style="${rcF===k?'background:#eff6ff;':''}"><td><strong>${esc(m.name)}</strong><div style="font-size:11px;color:#64748b">${esc(m.side)}</div></td><td class="num"><strong>${fmtInt(st.inc.size)}</strong></td><td class="num">${fmtInt(st.sessions)}</td><td class="num"><span class="badge ${m.badge}">${fmtDec(totRc?st.tot/totRc*100:0,1)}%</span></td><td class="num"><strong>${fmtInt(st.d7)}</strong></td><td style="font-size:11.5px;color:#334155">${esc(m.action)}</td></tr>`;
       }).join('');
-      document.getElementById('tfErRc').innerHTML = `<tr><td>TỔNG 4 NHÓM NGUYÊN NHÂN</td><td class="num">${fmtInt(totRcInc)}</td><td class="num">${fmtInt(totRc)}</td><td class="num">100,0%</td><td class="num">${fmtInt(totRc7)}</td><td style="font-size:11.5px;color:#475569">Tách riêng ${fmtInt(nZeroOk)} phiên 0đ có điện</td></tr>`;
+      document.getElementById('tfErRc').innerHTML = `<tr><td>TỔNG 4 NHÓM NGUYÊN NHÂN</td><td class="num">${fmtInt(totRcInc)}</td><td class="num">${fmtInt(totRcSessions)}</td><td class="num">100,0%</td><td class="num">${fmtInt(totRc7)}</td><td style="font-size:11.5px;color:#475569">Tách riêng ${fmtInt(nZeroOk)} phiên 0đ có điện</td></tr>`;
 
       makeChart('chErRc', {
         type: 'doughnut',
@@ -2704,8 +3660,8 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       if (ACTIVE_ERR_SUB === 'tram') {
         titleEl.textContent = 'Top Trạm sạc có sự cố (Xếp theo Độ nóng & DT ước tính rơi)';
         let rows = Object.values(byTram).filter(x => x.err > 0).map(x => {
-          const d = x.valid + x.err, hm = getHealthMeta_(x.lastErr, refIso);
-          return { ...x, incCnt: x.inc.size, denom: d, errRate: d?x.err/d*100:0, health: hm, revRisk: x.walkInc.size * getTramAvgRev(x.tram) };
+          const d = x.successes + x.inc.size, hm = getHealthMeta_(x.lastErr, refIso);
+          return { ...x, incCnt: x.inc.size, denom: d, errRate: d?x.inc.size/d*100:0, health: hm, revRisk: x.walkInc.size * getTramAvgRev(x.tram) };
         });
         if (healthF) rows = rows.filter(x => x.health.code === healthF);
         if (sortMode === 'rate') rows = rows.filter(x => x.denom >= 10);
@@ -2713,12 +3669,12 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
         rows.sort(sortEntities);
         const show = rows.slice(0, 45);
         noteEl.textContent = `Hiển thị ${show.length} / ${rows.length} trạm • Click Mã trạm để mở biểu đồ xu hướng lỗi riêng của trạm`;
-        container.innerHTML = `<table><thead><tr><th class="ctr">#</th><th>Mã trạm</th><th>Tên trạm sạc</th><th>GĐKV</th><th class="num">Hợp lệ</th><th class="num">Lượt lỗi</th><th class="num">Phiên lỗi</th><th class="num">% Lỗi</th><th class="num">7 ngày qua</th><th>Lần lỗi cuối</th><th>Độ nóng</th><th class="num">DT rơi (Nhóm 4)</th><th>Nguyên nhân chính</th></tr></thead><tbody>${show.map((x,i)=>`<tr><td class="ctr">${i+1}</td><td class="nowrap"><span class="link-code" data-ma="${esc(x.tram)}" onclick="openStationFromAnywhere(this.getAttribute('data-ma'))">${esc(x.tram)}</span></td><td>${esc(x.tenTram)}</td><td class="nowrap">${esc(x.gdkv)}</td><td class="num">${fmtInt(x.valid)}</td><td class="num"><strong>${fmtInt(x.incCnt)}</strong></td><td class="num" style="color:#dc2626">${fmtInt(x.err)}</td><td class="num"><span class="badge ${x.errRate>=40?'b-red':x.errRate>=20?'b-amber':'b-blue'}">${fmtDec(x.errRate,1)}%</span></td><td class="num"><strong>${fmtInt(x.d7)}</strong></td><td class="nowrap">${fmtShortDate(x.lastErr)} <span style="color:#64748b;font-size:11px;">(${x.health.days}ng)</span></td><td class="nowrap"><span class="badge ${x.health.badge}">${x.health.label}</span></td><td class="num"><strong>${fmtMoney(x.revRisk)}</strong></td><td>${topRcBadge(x.rcs)}</td></tr>`).join('') || '<tr><td colspan="13" class="empty">Không có trạm phù hợp</td></tr>'}</tbody></table>`;
+        container.innerHTML = `<table><thead><tr><th class="ctr">#</th><th>Mã trạm</th><th>Tên trạm sạc</th><th>GĐKV</th><th class="num">Hợp lệ</th>        <th class="num">Lượt lỗi</th><th class="num">Phiên lỗi</th><th class="num">% Lỗi</th><th class="num">7 ngày qua</th><th>Lần lỗi cuối</th><th>Độ nóng</th><th class="num">DT rơi (Nhóm 4)</th><th>Nguyên nhân chính</th></tr></thead><tbody>${show.map((x,i)=>`<tr><td class="ctr">${i+1}</td><td class="nowrap"><span class="link-code" data-ma="${esc(x.tram)}" onclick="openStationFromAnywhere(this.getAttribute('data-ma'))">${esc(x.tram)}</span></td><td>${esc(x.tenTram)}</td><td class="nowrap">${esc(x.gdkv)}</td><td class="num">${fmtInt(x.valid)}</td><td class="num"><strong>${fmtInt(x.incCnt)}</strong></td><td class="num" style="color:#dc2626">${fmtInt(x.err)}</td><td class="num"><span class="badge ${x.errRate>=40?'b-red':x.errRate>=20?'b-amber':'b-blue'}">${fmtDec(x.errRate,1)}%</span></td><td class="num"><strong>${fmtInt(x.d7)}</strong></td><td class="nowrap">${fmtShortDate(x.lastErr)} <span style="color:#64748b;font-size:11px;">(${x.health.days}ng)</span></td><td class="nowrap"><span class="badge ${x.health.badge}">${x.health.label}</span></td><td class="num"><strong>${fmtMoney(x.revRisk)}</strong></td><td>${topRcBadge(x.rcs)}</td></tr>`).join('') || '<tr><td colspan="13" class="empty">Không có trạm phù hợp</td></tr>'}</tbody></table>`;
       } else if (ACTIVE_ERR_SUB === 'tru') {
         titleEl.textContent = 'Top Trụ / Súng sạc gặp sự cố (Lọc đích danh vòi đang nóng)';
         let rows = Object.values(byTru).filter(x => x.err > 0).map(x => {
-          const d = x.valid + x.err, hm = getHealthMeta_(x.lastErr, refIso);
-          return { ...x, incCnt: x.inc.size, denom: d, errRate: d?x.err/d*100:0, health: hm, revRisk: 0 };
+          const d = x.successes + x.inc.size, hm = getHealthMeta_(x.lastErr, refIso);
+          return { ...x, incCnt: x.inc.size, denom: d, errRate: d?x.inc.size/d*100:0, health: hm, revRisk: 0 };
         });
         if (healthF) rows = rows.filter(x => x.health.code === healthF);
         if (sortMode === 'rate') rows = rows.filter(x => x.denom >= 10);
@@ -2730,11 +3686,11 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
       } else if (ACTIVE_ERR_SUB === 'kh') {
         titleEl.textContent = 'Top Khách hàng gặp sự cố (Kèm Lần lỗi cuối & Rủi ro bỏ trạm)';
         let rows = Object.values(byKH).filter(x => x.err > 0).map(x => {
-          const d = x.valid + x.err, tt = Object.entries(x.trams).sort((a,b)=>b[1]-a[1])[0];
+          const d = x.successes + x.inc.size, tt = Object.entries(x.trams).sort((a,b)=>b[1]-a[1])[0];
           const g = khGlobal[x.kh] || { lastValid: '', lastErr: x.lastErr };
           const hm = getHealthMeta_(x.lastErr, refIso);
           const dropped = !g.lastValid || x.lastErr > g.lastValid;
-          return { ...x, incCnt: x.inc.size, denom: d, errRate: d?x.err/d*100:0, topTram: tt?tt[0]:'-', lastValid: g.lastValid, health: hm, dropped, d7: hm.days <= 6 ? x.err : 0, revRisk: dropped ? globalAvgRev : 0 };
+          return { ...x, incCnt: x.inc.size, denom: d, errRate: d?x.inc.size/d*100:0, topTram: tt?tt[0]:'-', lastValid: g.lastValid, health: hm, dropped, d7: hm.days <= 6 ? x.inc.size : 0, revRisk: dropped ? globalAvgRev : 0 };
         });
         if (healthF) rows = rows.filter(x => x.health.code === healthF);
         if (sortMode === 'rate') rows = rows.filter(x => x.denom >= 10);
@@ -2799,6 +3755,7 @@ const LOCAL_TTL_MS = 55 * 60 * 1000; // Lưu tạm trên trình duyệt 55 phút
     function toIso(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
     function shortStr(s, max) { s = String(s || ''); return s.length > max ? s.slice(0, max - 1) + '…' : s; }
     function fmtXe(h, d) { if (!h && !d) return '-'; if (h && d && d !== 'Chưa rõ' && !d.toLowerCase().startsWith(h.toLowerCase())) return `${h} ${d}`; return d && d !== 'Chưa rõ' ? d : (h || '-'); }
+    function getSessionHour_(s) { const hour = s && s[1]; return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : -1; }
     function maskPhone(p) { p = String(p || '').trim(); return p.length < 7 ? (p || '-') : p.slice(0,4) + '***' + p.slice(-3); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
   </script>
